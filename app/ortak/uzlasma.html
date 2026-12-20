@@ -17,6 +17,7 @@
   <header class="ekran-baslik">
     <h1>Uzlaşma</h1>
     <p id="altBaslik"></p>
+    <p id="kaliteKapsami"></p>
   </header>
 
   <p class="durum-satiri" id="verimlilik" aria-live="polite" hidden></p>
@@ -68,6 +69,7 @@
 (function () {
   "use strict";
   const el = id => document.getElementById(id);
+  el("kaliteKapsami").textContent = VERI.kaliteKapsami + " " + VERI.kaliteSiniri;
   const kac = s => ORTAK.kacis(s);
   const surecCiz = () => { el("surec").innerHTML = AKIS.surecHTML("uzlasma"); };
   surecCiz();

@@ -21,8 +21,8 @@
     </div>
     <div class="katilim">
       <p class="sayac"><span id="katilimciSayisi">8</span> katılımcı</p>
-      <p class="yonerge">Jüri provası · Oylar cihazda kalır.</p>
-      <div class="karekod" id="karekod"></div>
+      <p class="yonerge">Örnek veri · Canlı oy alınmaz</p>
+      <a class="bag" href="index.html" style="grid-column:2;grid-row:1 / span 2;align-self:center">Girişe dön</a>
     </div>
   </header>
 
@@ -76,13 +76,13 @@
 </div>
 
 <script src="veri.js"></script>
-<script src="karekod.js"></script>
+
 <script>
 (function () {
   "use strict";
 
   /* İki kip:
-   *  - ?sahne : sunum için yalnız 1920×1080 tuval (girişteki "Sahne kipi").
+   *  - ?sahne : sunum için yalnız 1920×1080 tuval (girişteki "Örnek sahne").
    *  - akış   : parametresiz. Üstte süreç çizgisi; 2. ve 3. durumda "Uzlaşmaya geç". */
   const sahneKipi = new URLSearchParams(location.search).has("sahne");
   /* Süreç çizgisinin yüksekliği: tek satırda 57 px (56 + 1 px çizgi); görünüm
@@ -107,14 +107,12 @@
 
   }
 
-  /* Karekod: jüri kipindeki değerlendirme ekranının bu sunucudaki tam adresi */
-  const juriAdresi = new URL("degerlendirme.html?juri", location.href).href;
   if (!sahneKipi) {
     /* Ticari akışta iki taraf var: alıcı ve üretici. Katılımcı sayacı ve jüri karekodu yok. */
     document.querySelector(".katilim").hidden = true;
     document.getElementById("cizgiAAlt").textContent = "buraya kadar geçer";
     document.getElementById("lejantAlici").lastChild.textContent = "alıcının sınırı";
-  } else document.getElementById("karekod").innerHTML = KAREKOD.svg(juriAdresi, { duzey: "M", etiket: "Karekod: " + juriAdresi });
+  }
 
   /* stil.css ile aynı ölçüler: --sutun ve --ara */
   const SUTUN = 130, ARA = 6, ADIM = SUTUN + ARA;
@@ -179,7 +177,7 @@
     /* Tek hareket: yalnız 2'den 3'e geçerken */
     sahne.classList.toggle("yaklas", onceki === 2 && durum === 3);
 
-    const ilk = ORTAK.tur(1, true, sahneKipi);
+    const ilk = ORTAK.tur(1, !sahneKipi, sahneKipi);
     const cihazVar = ilk.katilimcilar.some(k => k.cihaz);
     const veri = durum === 3 ? ORTAK.tur(2, false) : ilk;
     const acik = durum !== 1;
@@ -195,11 +193,11 @@
     /* Başlık ve sayaç */
     el("durumBaslik").textContent = BASLIK[durum][0];
     let alt = BASLIK[durum][1];
-    if (sahneKipi) alt = "Jüri sunumu · Örnek veri. " + alt;
+    if (sahneKipi) alt = "Örnek veri · " + alt;
     if (!sahneKipi && acik) alt = AKIS.verimlilikMetni(ilk);
     if (kilit) alt = (ureticiKaydi && ureticiKaydi.tamam ? "Üretici kararlarını verdi. " : "") +
       "Sonuçlar iki taraf da 12 numuneyi tamamlayınca açılır.";
-    el("durumAlt").textContent = alt;
+    el("durumAlt").textContent = sahneKipi ? alt : "ABS kapak · A yüzü · Örnek çizikler. " + alt;
     if (sahneKipi) el("katilimciSayisi").textContent = String(ilk.katilimcilar.length);
     el("lejantCihaz").hidden = !cihazVar;
 

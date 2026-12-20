@@ -1,6 +1,8 @@
 # Final provası
 
-Proje kökünde çalıştırın.
+**Canlı jüri için** Mac’te `Juri.command` dosyasını açın. Güvenilen bir Wi-Fi üzerinden 2’yi seçin ve Mac’in IP adresini kontrol edin. Açılan sekmede “Canlı jüriyi aç”a basın. Yalnız karekodu paylaşın. Önce iki telefonla oy verip sayacı doğrulayın. Prova oylarını temizlemek için Ctrl+C ile durdurup yeniden başlatın ve yeni karekodu kullanın. Ağ cihazlar arası erişime izin vermiyorsa güvenilen bir kişisel erişim noktası deneyin. Ticari akışı göstermek için “Uygulamaya dön”e basın. Aynı sunucuda kalın, IP veya port değişirse tarayıcı depolaması değişir.
+
+**Canlı jüri olmadan** statik prova için proje kökünde çalıştırın.
 
 ```sh
 python3 -m http.server 4193 --bind 127.0.0.1 --directory app
@@ -24,7 +26,7 @@ Aynı profilde giriş, üretici listesi, oturum ve [sonuçları](http://127.0.0.
 Güvenilen Wi-Fi ağında bilgisayarın kendi IPv4 adresini kullanın. Tek cihaz provasında IP seçeneğini atlayın.
 
 ```sh
-python3 canli/sunucu.py --ip 192.168.1.25
+python3 -B canli/sunucu.py --ip 192.168.1.25 --ac
 ```
 
 Terminaldeki özel adresi sahnede açın. Yalnız karekodu paylaşın. Okunmazsa yanındaki katılım adresini kullanın. Altı karar tamamlanınca sonuçları açın. İnternet gerekmez. Ağ kesilirse tekrar deneyin veya örnek sahnede 1, 2, 3 tuşlarını kullanın. PDF açılmazsa protokolü ekranda gösterin. Tekrar kaydetmek için yazdırma menüsünde A4 dikey ve PDF seçin, tarayıcı üst ve alt bilgilerini kapatın.

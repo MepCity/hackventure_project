@@ -32,6 +32,8 @@ function kararlariAc(dizgi) {
 }
 
 const VERI = {
+  kaliteKapsami: 'Sabit demo seti: parlak siyah ABS kapağın görünen ön yüzündeki (A bölgesi) çizikler. Görseller yer tutucudur.',
+  kaliteSiniri: 'Set talepten ve üreticiden bağımsızdır. Kararlar yalnız bu örnek seri için geçerlidir.',
   urun: {
     ad: 'Kapak',
     tanim: 'Parlak siyah ABS kapak',
@@ -104,7 +106,7 @@ const VERI = {
    * revizyon açıklamaları ve koşulların atıfları buradan değil, kararlardan hesaplanır. */
   protokol: {
     belgeNo: 'KP-0142',
-    belgeAdi: 'Kalite protokolü',
+    belgeAdi: 'Örnek kalite protokolü',
     belgeAlt: 'Görsel kusur kabul sınırları',
     alici: 'Örnek Alıcı A.Ş.',
     uretici: 'Örnek Plastik Ltd. Şti.',
@@ -1517,18 +1519,11 @@ const AKIS = {
     return this.yaz('hafiza', h);
   },
   sonucAdi: { kabul: 'kabul', kismi: 'kısmi ret', ret: 'ret' },
-  /* Sonraki siparişte görünen satır. taraf: 'uretici' ya da 'alici' */
-  hafizaSatiri(k, taraf) {
-    if (k.sonuc === 'kabul') {
-      return taraf === 'uretici'
-        ? 'Daha önce benzer bir işte teslimatınız bu protokolle kabul edildi.'
-        : 'Daha önce bu üreticiyle benzer bir işte teslimatı bu protokolle kabul ettiniz.';
-    }
-    const ne = k.sonuc === 'kismi' ? 'kısmi ret' : 'ret';
-    const yer = k.bolge + ' bölgesinde ' + ORTAK.turAdi[k.tur] + ' nedeniyle ';
-    return taraf === 'uretici'
-      ? 'Daha önce benzer bir işte ' + yer + ne + ' aldınız; bu bölgenin sınırını ayrıca değerlendirin.'
-      : 'Daha önce bu üreticiyle benzer bir işte ' + yer + ne + ' verdiniz; bu bölgenin sınırını ayrıca değerlendirin.';
+  /* Aynı tarafların sonraki demo oturumunda gördüğü kayıt. */
+  hafizaSatiri(k) {
+    const sonuc = this.sonucAdi[k.sonuc];
+    const kusur = k.sonuc === 'kabul' ? '' : ', ' + k.bolge + ' bölgesinde ' + ORTAK.turAdi[k.tur];
+    return 'Önceki demo teslimat kaydı' + (k.siparis ? ' (' + k.siparis + ')' : '') + ': ' + sonuc + kusur + '.';
   },
 
   /* ---------- Süreç çizgisi ---------- */

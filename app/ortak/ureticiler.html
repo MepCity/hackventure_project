@@ -15,7 +15,7 @@
 
 <main class="ekran">
   <header class="ekran-baslik">
-    <h1 id="baslik">Bu işi yapabilecek üreticiler</h1>
+    <h1 id="baslik">Yöntem ve malzeme beyanı uyan üreticiler</h1>
     <p id="talepOzeti"></p>
     <p class="talep-sahibi" id="sahip"></p>
   </header>
@@ -395,7 +395,7 @@
     const d = el("gonderimDurumu");
     const s = el("sirada");
     if (!gonderim) {
-      el("baslik").textContent = "Bu işi yapabilecek üreticiler";
+      el("baslik").textContent = "Yöntem ve malzeme beyanı uyan üreticiler";
       d.hidden = true;
       el("geriAl").hidden = true;
       b.hidden = g.liste.length === 0;
@@ -428,7 +428,7 @@
     } else if (oturumId && satirlar.some(x => x.id === oturumId)) {
       s.innerHTML = 'Sırada: ' + kac(oturumId) + ' ile açtığınız kalite oturumu. <a class="bag" href="oturum.html">Oturuma git</a>';
     } else if (teklif) {
-      s.textContent = "Sırada: teklif verenlerden birini seçip kalite oturumu açın. İş verilmeden önce iki taraf aynı sınır numunelerine birbirini görmeden karar verir.";
+      s.textContent = "Sırada: teklif verenlerden birini seçip kalite oturumu açın. İki taraf aynı sabit demo numunelerine birbirinin kararını görmeden karar verir.";
     } else if (!durum.bitti) {
       s.textContent = "Sırada: yanıtları bekleyin; geldikçe listede ve şemada görünür.";
     } else {

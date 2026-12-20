@@ -57,6 +57,32 @@ const temizMi = d => !/undefined|NaN|\[object Object\]/.test(govde(d));
 (async () => {
   let A, U, d, doc;
 
+  // Seramik talebinde de oturum ve basılabilir protokol sabit ABS demo serisini gösterir.
+  depo = {
+    'ortak.akis.talep': JSON.stringify({ urun: 'Seramik kulp', malzeme: 'Porselen' }),
+    'ortak.akis.secilen': JSON.stringify({ id: 'U-09', ad: 'Örnek üretici', malzemeler: ['Porselen'], urunOrnekleri: ['Porselen tabak'] }),
+    'ortak.akis.oturum': JSON.stringify({ uretici: 'U-09' })
+  };
+  d = await ac('oturum.html');
+  ok(/Seramik kulp/.test(metin(d, '#aliciEk')) && /siyah ABS kapağın.*A bölgesi.*çizikler.*yer tutucudur/.test(metin(d, '#setAciklama')) &&
+    !/Porselen|benzer geçmiş/.test(metin(d, '#setAciklama')), 'oturum: talep ve sabit demo seti ayrı');
+  ok(d.window.document.querySelector('a[href="degerlendirme.html?juri"]') &&
+    !d.window.document.querySelector('.karekod-svg, script[src="karekod.js"]'), 'oturum: yerel prova bağlantısı ve karekodsuz ekran');
+  d.window.eval(`
+    const secimler = Object.fromEntries(AKIS.akisSeti().map((kod, i) => [kod, i < 4 ? 'gecer' : 'gecmez']));
+    AKIS.ureticiKaydiYaz('U-09', secimler);
+    localStorage.setItem('ortak.kararlar', JSON.stringify(secimler));
+  `);
+  kapat(d);
+  d = await ac('protokol.html');
+  const basiliSayfalar = [...d.window.document.querySelectorAll('.sayfa')];
+  ok(basiliSayfalar.length === 2 && basiliSayfalar.every(sayfa =>
+    /ABS, siyah/.test(sayfa.textContent) && /Yüksek parlak/.test(sayfa.textContent) &&
+    /Kararlar yalnız bu örnek seri için geçerlidir/.test(sayfa.textContent) &&
+    !/Seramik kulp|Porselen/.test(sayfa.textContent)),
+  'protokol: iki baskı sayfasında demo kapsamı ve örnek parça malzemesi');
+  kapat(d);
+
   // ================= 0. Boş depo: üretici görünümü =================
   depo = {};
   U = await ac('uretici.html'); doc = U.window.document;
@@ -213,13 +239,13 @@ const temizMi = d => !/undefined|NaN|\[object Object\]/.test(govde(d));
   hz['U-09'] = [{ tarih: '01.12.2026', sonuc: 'kismi', tur: 'leke', bolge: 'B', siparis: 'x' }];
   U.window.localStorage.setItem('ortak.akis.hafiza', JSON.stringify(hz));
   U.window.dispatchEvent(new U.window.StorageEvent('storage', { key: 'ortak.akis.hafiza' }));
-  ok(/Önceki iş\. Daha önce benzer bir işte B bölgesinde leke nedeniyle kısmi ret aldınız/.test(metin(U, '#talepAlani')) &&
-    /yalnız siz ve alıcı görürsünüz\. Eşleştirmeyi etkilemez/.test(metin(U, '.gizlilik-notu')), 'hafıza: üretici dilinde uyarı ve gizlilik notu');
+  ok(/Önceki demo teslimat kaydı \(x\): kısmi ret, B bölgesinde leke/.test(metin(U, '#talepAlani')) &&
+    /yalnız siz ve alıcı görürsünüz\. Eşleştirmeyi etkilemez/.test(metin(U, '.gizlilik-notu')), 'hafıza: önceki demo kaydı ve gizlilik notu');
   kapat(U);
 
   // ================= 2. Üretici kör değerlendirmesi =================
   d = await ac('degerlendirme.html?rol=uretici'); doc = d.window.document;
-  ok(metin(d, '#soru') === 'Üretici olarak karar verin: bu numuneyi geçer diye sevk eder misiniz?', 'üretici kipi: soru metni');
+  ok(metin(d, '#soru') === 'Üretici olarak bu demo numunesine karar verin: geçer mi?', 'üretici kipi: soru metni');
   ok(metin(d, '#toplam') === '12' && metin(d, '.rol .rol-simdi') === 'Üretici görünümü' && metin(d, '.surec-kim') === 'U-09', 'üretici kipi: 12 numune, rol etiketi, U-09');
   ok(!/Alıcı tarafı|Siz/.test(govde(d).replace(/<[^>]+>/g, ' ').replace(/Alıcı görünümü/g, '')), 'üretici kipinde alıcının kararına dair bir şey yok');
   const plan = 'ggggggxxxxxx';

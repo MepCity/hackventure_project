@@ -1767,10 +1767,6 @@ li.yer-yok .ad, li.onerdi .ad { color: #c3c5c9; }
 .kosul-listesi { display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; margin: 0; font-size: 17px; }
 .kosul-listesi dt { color: var(--soluk); }
 .kosul-listesi dd { margin: 0; font-weight: 600; }
-.karekod-alani { margin: 0; }
-.karekod-alani .karekod-kutu { width: 200px; }
-.karekod-alani figcaption { margin-top: 10px; font-size: 15px; line-height: 1.4; color: var(--soluk); }
-.karekod-alani .adres { display: block; margin-top: 4px; color: var(--metin); word-break: break-all; font-size: 13px; }
 .baslat { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; }
 @media (max-width: 1000px) {
   .oturum-alt { grid-template-columns: 1fr; }

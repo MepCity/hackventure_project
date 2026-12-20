@@ -13,6 +13,7 @@
 <body class="telefon-govde">
 <main class="telefon">
   <div id="surec"></div>
+  <p class="ipucu" id="kaliteKapsami"></p>
 
   <section class="degerlendirme" id="degerlendirme" aria-labelledby="kod">
     <header class="ust-serit">
@@ -46,7 +47,7 @@
 
   <section class="bitis" id="bitis" hidden aria-live="polite">
     <h1 tabindex="-1" id="bitisBaslik">Kararların kaydedildi.</h1>
-    <p id="bitisMetin">Sonuçlar sahne ekranında.</p>
+    <p id="bitisMetin">Yerel prova oyları bu tarayıcıda kaydedildi.</p>
     <p class="kodlar" id="bitisKodlar"></p>
     <a class="birincil" id="sonuclar" href="gri-bolge.html#2" hidden>Sonuçları gör</a>
     <a class="bag" id="geriDon" href="uretici.html" hidden>Üretici ekranına dön</a>
@@ -61,8 +62,7 @@
   "use strict";
 
   /* Üç kip:
-   *  - ?juri        : karekodla açılan jüri kipi. Altı numunelik set; bitişte sonuç
-   *                   gösterilmez ("Sonuçlar sahne ekranında"). Süreç çizgisi yok.
+   *  - ?juri        : yerel jüri provası. Altı numunelik set. Süreç çizgisi yok.
    *  - ?rol=uretici : üretici kipi. Üretici aynı 12 numuneye karar verir; kararlar
    *                   ayrı saklanır (ortak.uretici.kararlar). Alıcının kararı burada
    *                   hiç gösterilmez; sonuçlar iki taraf da bitirince açılır.
@@ -90,6 +90,7 @@
   const azHareket = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const el = id => document.getElementById(id);
+  el("kaliteKapsami").textContent = VERI.kaliteKapsami + " " + VERI.kaliteSiniri;
   const gorselAlani = el("gorselAlani");
   const gorselIc = el("gorselIc");
   const dugmeler = Array.from(document.querySelectorAll(".karar"));
@@ -114,7 +115,7 @@
 
   if (uretici) {
     document.title = "Kör değerlendirme, üretici " + kim;
-    el("soru").textContent = "Üretici olarak karar verin: bu numuneyi geçer diye sevk eder misiniz?";
+    el("soru").textContent = "Üretici olarak bu demo numunesine karar verin: geçer mi?";
   }
   cizgiCiz();
 

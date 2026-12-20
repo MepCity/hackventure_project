@@ -5,11 +5,30 @@ import json
 import re
 import secrets
 import threading
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 DIZIN = Path(__file__).resolve().parent
-ORTAK = DIZIN.parent / 'app' / 'ortak'
+UYGULAMA = DIZIN.parent / 'app'
+ORTAK = UYGULAMA / 'ortak'
+SAYFALAR = (
+    'index.html', 'talep.html', 'ureticiler.html', 'uretici.html',
+    'oturum.html', 'degerlendirme.html', 'gri-bolge.html', 'uzlasma.html',
+    'protokol.html', 'hafiza.html',
+)
+ORTAK_DOSYALAR = {
+    'veri.js': 'text/javascript',
+    'karekod.js': 'text/javascript',
+    'stil.css': 'text/css',
+}
+STATIK = {
+    **{'/ortak/' + ad: (ORTAK / ad, 'text/html') for ad in SAYFALAR},
+    **{'/ortak/' + ad: (ORTAK / ad, tur) for ad, tur in ORTAK_DOSYALAR.items()},
+    **{'/' + ad: (ORTAK / ad, tur) for ad, tur in ORTAK_DOSYALAR.items()},
+    '/ortak/': (ORTAK / 'index.html', 'text/html'),
+    '/veri/ureticiler.json': (UYGULAMA / 'veri' / 'ureticiler.json', 'application/json'),
+}
 SET = ('N-02', 'N-04', 'N-05', 'N-07', 'N-09', 'N-11')
 KARAR = ('gecer', 'kararsiz', 'gecmez')
 
@@ -19,6 +38,7 @@ class Sunucu(ThreadingHTTPServer):
         super().__init__(adres, Istek)
         self.katil = '/j/' + secrets.token_urlsafe(12)
         self.sahne = '/s/' + secrets.token_urlsafe(24)
+        self.uygulama = '/ortak/#sahne=' + self.sahne[3:]
         self.oylar = {}
         self.kilit = threading.Lock()
 
@@ -29,7 +49,7 @@ class Istek(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass  # Katılım ve sahne adreslerini günlüğe yazma.
 
-    def yanit(self, veri, kod=200, tur='application/json'):
+    def yanit(self, veri, kod=200, tur='application/json', konum=None):
         if not isinstance(veri, bytes):
             veri = json.dumps(veri).encode()
         self.send_response(kod)
@@ -37,6 +57,8 @@ class Istek(BaseHTTPRequestHandler):
         self.send_header('Content-Length', str(len(veri)))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('Referrer-Policy', 'no-referrer')
+        if konum is not None:
+            self.send_header('Location', konum)
         self.end_headers()
         self.wfile.write(veri)
 
@@ -44,9 +66,16 @@ class Istek(BaseHTTPRequestHandler):
         s = self.server
         if self.path in (s.katil, s.sahne):
             return self.yanit((DIZIN / 'demo.html').read_bytes(), tur='text/html')
-        if self.path in ('/veri.js', '/karekod.js', '/stil.css'):
-            tur = 'text/css' if self.path.endswith('.css') else 'text/javascript'
-            return self.yanit((ORTAK / self.path[1:]).read_bytes(), tur=tur)
+        yol = self.path.partition('?')[0]
+        if yol == '/':
+            return self.yanit(b'', 302, 'text/html', konum='/ortak/')
+        if yol in STATIK:
+            dosya, tur = STATIK[yol]
+            try:
+                veri = dosya.read_bytes()
+            except FileNotFoundError:
+                return self.yanit({}, 404)
+            return self.yanit(veri, tur=tur)
         if self.path != s.sahne + '/sonuc':
             return self.yanit({}, 404)
         with s.kilit:
@@ -87,11 +116,17 @@ if __name__ == '__main__':
     p = argparse.ArgumentParser()
     p.add_argument('--ip', type=ipaddress.IPv4Address, default='127.0.0.1')
     p.add_argument('--port', type=int, default=4180)
+    p.add_argument('--ac', action='store_true', help='Özel uygulama adresini tarayıcıda aç.')
     a = p.parse_args()
     if not a.ip.is_private or a.ip.is_unspecified:
         p.error('Bilgisayarın yerel ağ IPv4 adresini girin.')
     with Sunucu((str(a.ip), a.port)) as sunucu:
-        print('Sahne (özel) http://%s:%s%s' % (*sunucu.server_address, sunucu.sahne), flush=True)
+        kok = 'http://%s:%s' % sunucu.server_address
+        uygulama = kok + sunucu.uygulama
+        print('Uygulama (özel) ' + uygulama, flush=True)
+        print('Sahne (özel) ' + kok + sunucu.sahne, flush=True)
+        if a.ac:
+            webbrowser.open(uygulama)
         try:
             sunucu.serve_forever()
         except KeyboardInterrupt:

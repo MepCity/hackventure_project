@@ -8,7 +8,13 @@ Tanımadığı üreticiye iş verecek alıcı ile üreticinin, **sipariş verilm
 2. **Anlaş.** İş verilmeden önce iki taraf aynı sınır numunelerine birbirinin kararını görmeden "geçer / kararsız / geçmez" der. Ayrıştıkları numuneler **gri bölge**dir; orada uzlaşırlar ve sonuç siparişin kalite protokolü olur.
 3. **Hatırla.** Teslimat sonucu yalnızca iki tarafın gördüğü bir kayıt olarak tutulur; puan ya da sıralama olarak kullanılmaz.
 
-## Çalıştırma
+## Canlı sunumu başlatma
+
+Mac’te `Juri.command` dosyasını açın. 1 ile bilgisayarda prova yapın veya 2 ile güvenilir yerel ağda telefonlara açın. Bilgisayarın Wi-Fi adresini doğrulayın. Açılan özel sekmede **Canlı jüriyi aç** düğmesine basın. Katılımcılar yalnız sahnedeki karekodu okutur. **Örnek sahne** sekiz kurgusal katılımcıyı gösterir, oy toplamaz. Sunum sayfasının özel adresini paylaşmayın.
+
+Ticari prova aynı tarayıcıda iki rolle çalışır. Ürün ve üretici araması serbesttir. Kalite oturumu, protokol ve hafıza örnek ABS kapak çalışmasını gösterir. Bu numuneler gerçek üretici geçmişinden gelmez. Jüri sonuçları ticari kayıtlara yazılmaz.
+
+## Yalnız statik uygulamayı çalıştırma
 
 Kurulum, derleme ya da bağımlılık yok; düz HTML, CSS ve JavaScript.
 
@@ -58,7 +64,7 @@ Statik uygulama kayıtları aynı tarayıcıdaki sekmeler arasında paylaşır. 
 1. Girişte alıcı yolunu seçin. Örnek taleple üreticileri görüntüleyin, talebi gönderin ve teklif veren bir üreticiyle oturum açın. Üretici kodunu not edin.
 2. Alıcı olarak 12 karar verin. Aynı tarayıcıda üretici görünümünü açın, aynı kodu seçin ve değerlendirmeyi tamamlayın. Prova için alıcı ilk dört, üretici ilk altı numuneye geçer, diğerlerine geçmez diyebilir.
 3. Sonuçları açın. Üretici ve alıcı sınır çizgileri arasındaki gri bölgede N-05 (2,2 mm) ve N-06 (2,6 mm) kalır. Bu ikisi için ortak kararları verip kalite protokolünü yazdırın. Ticari akışta yalnız iki tarafın kararları sayılır. Numune seti tek seridir: A bölgesinde (görünen ön yüz) çizik, 0,5 mm'den 8,0 mm'ye uzunluk sırasıyla. Sınır ölçülen uzunluktan hesaplanır.
-4. Çevrimdışı sahne için `/ortak/gri-bolge.html?sahne` adresinde 1, 2 ve 3 tuşlarını kullanın. Bu bir örnek sunumdur. Aynı tarayıcının jüri provası varsa “Siz” satırı da görünür. İkinci tur hazır veridir. Statik karekod başka cihazdan oy toplamaz.
+4. Çevrimdışı sahne için `/ortak/gri-bolge.html?sahne` adresinde 1, 2 ve 3 tuşlarını kullanın. Bu bir örnek sunumdur. İkinci tur hazır veridir. Bu sahnede karekod yoktur.
 
 ### Bilinen hesaplama sorunları
 
@@ -82,10 +88,10 @@ Kalanlar:
 Güvenilen aynı Wi-Fi ağında, örnekteki IP yerine bilgisayarın yerel IPv4 adresini yazın.
 
 ```bash
-python3 canli/sunucu.py --ip 192.168.1.25
+python3 -B canli/sunucu.py --ip 192.168.1.25 --ac
 ```
 
-Tek bilgisayarda prova için `python3 canli/sunucu.py` yeterlidir. Terminaldeki özel sahne adresini sunucu bilgisayarda açın. Yalnız katılım karekodunu paylaşın. Altı kör karar boyunca sonuçları gizli tutun, ardından “Sonuçları göster”e basın. Örnek üretici ayrı gösterilir. Sayaç yalnız canlı oyları içerir.
+Tek bilgisayarda prova için `python3 canli/sunucu.py` yeterlidir. Özel uygulama adresi sunum sekmesinde açılır. Canlı jüriyi aç düğmesini kullanın. Oturum yenilendiyse yeni özel uygulama bağlantısını kullanın. Yalnız katılım karekodunu paylaşın. Altı kör karar boyunca sonuçları gizli tutun, ardından “Sonuçları göster”e basın. Sayaç yalnız canlı katılımcıları içerir. En dengeli ayrışma, Geçer ve Geçmez oylarının birbirine oransal olarak en yakın olduğu numunedir. Eşitlikte bu iki yöndeki toplam oy sayısına öncelik verilir. Kararsız oylar ayrı gösterilir.
 
 Her başlatma yeni bir oturum açar. Ctrl+C ile oylar silinir ve eski adresler geçersiz olur. Telefon yalnız oturuma özgü anonim kimliği saklar. Tarayıcı verilerini silen kişi yeniden katılabilir. HTTP şifresizdir. İnternete açmayın. Ağ cihazlar arası erişimi engelliyorsa çevrimdışı sahneyi kullanın.
 

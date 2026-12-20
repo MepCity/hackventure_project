@@ -51,6 +51,7 @@
 
       <section class="kor-alani" aria-labelledby="korBaslik" id="korAlani">
         <h2 id="korBaslik">Kör değerlendirme</h2>
+        <p class="aciklama" id="kaliteKapsami"></p>
         <div id="korIcerik"></div>
       </section>
     </div>
@@ -76,6 +77,7 @@
 (function () {
   "use strict";
   const el = id => document.getElementById(id);
+  el("kaliteKapsami").textContent = VERI.kaliteKapsami + " " + VERI.kaliteSiniri;
   const kac = s => ORTAK.kacis(s);
   const kucuk = s => String(s || "").toLocaleLowerCase("tr").trim();
 
@@ -263,7 +265,7 @@
       } else if (alicida) {
         kimden = sahip.rol === "uretici"
           ? 'Gönderen: <b>' + kac(sahip.ad) + '</b>, üretici. Kendi kapasitesine sığmayan işi, aynı yöntemle çalışan üreticilere açtı; bu işte alıcı o.'
-          : 'Gönderen: <b>' + kac(sahip.ad) + '</b>, alıcı. Bildiği üreticiler dolu olduğu için talep, işi yapabilecek ve henüz tanımadığı üreticilere gitti.';
+          : 'Gönderen: <b>' + kac(sahip.ad) + '</b>, alıcı. Bildiği üreticiler dolu olduğu için talep, yöntem ve malzeme beyanı uyan üreticilere gitti.';
       } else {
         kimden = '<b>' + kac(sahip.ad) + '</b> sizinle doğrudan kalite oturumu açtı.';
       }
@@ -290,7 +292,7 @@
     if (!k.ornek) {
       const hk = AKIS.hafizaKayitlari(kim);
       if (hk.length) {
-        h += '<p class="uyari-satiri"><b>Önceki iş.</b> ' + kac(AKIS.hafizaSatiri(hk[hk.length - 1], "uretici")) + '</p>' +
+        h += '<p class="uyari-satiri">' + kac(AKIS.hafizaSatiri(hk[hk.length - 1])) + '</p>' +
           '<p class="gizlilik-notu">Bu satırı yalnız siz ve alıcı görürsünüz. Eşleştirmeyi etkilemez.</p>';
       }
     }
@@ -519,7 +521,7 @@
       h = '<p class="aciklama">Değerlendirme yarıda: ' + benim.adet + ' / 12 numune. Kaldığınız numuneden sürer.</p>' +
         '<a class="birincil" href="degerlendirme.html?rol=uretici">Değerlendirmeyi sürdür</a>';
     } else {
-      h = '<p class="aciklama">Alıcı sizinle kalite oturumu açtı. Aynı 12 sınır numunesine alıcının kararını görmeden karar verin: geçer diye sevk eder misiniz?</p>' +
+      h = '<p class="aciklama">Alıcı sizinle kalite oturumu açtı. Aynı 12 sınır numunesine alıcının kararını görmeden karar verin: bu demo numunesi geçer mi?</p>' +
         '<a class="birincil" href="degerlendirme.html?rol=uretici">Değerlendirmeye başla</a>';
     }
     el("korIcerik").innerHTML = h;

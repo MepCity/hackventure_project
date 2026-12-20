@@ -80,6 +80,45 @@ class CanliTest(unittest.TestCase):
         self.assertEqual((sonuc['adet'], sonuc['biten']), (6, 6))
         self.assertEqual(sonuc['sayim'], {kod: [2, 2, 2] for kod in SET})
 
+    def test_uygulama_ve_ozel_sahne(self):
+        s = self.sunucu()
+        sahne_jetonu = s.sahne.split('/')[-1]
+        self.assertEqual(s.uygulama, '/ortak/#sahne=' + sahne_jetonu)
+        c = HTTPConnection(*s.server_address, timeout=3)
+        self.addCleanup(c.close)
+
+        for yol, beklenen_durum, tur in (
+            ('/', 302, 'text/html'),
+            ('/ortak/', 200, 'text/html'),
+            ('/ortak/index.html', 200, 'text/html'),
+            ('/ortak/gri-bolge.html?sahne', 200, 'text/html'),
+            ('/ortak/talep.html?gonderen=alici', 200, 'text/html'),
+            ('/ortak/veri.js', 200, 'text/javascript'),
+            ('/ortak/karekod.js', 200, 'text/javascript'),
+            ('/ortak/stil.css', 200, 'text/css'),
+            ('/veri/ureticiler.json', 200, 'application/json'),
+            ('/ortak/NOTLAR.md', 404, 'application/json'),
+            ('/ortak/../canli/sunucu.py', 404, 'application/json'),
+            ('/ortak/%2e%2e/veri/ureticiler.json', 404, 'application/json'),
+            ('/veri/', 404, 'application/json'),
+            ('/canli/demo.html', 404, 'application/json'),
+            ('/s/gecersiz/sonuc', 404, 'application/json'),
+            (s.sahne, 200, 'text/html'),
+            (s.katil, 200, 'text/html'),
+            (s.sahne + '/sonuc', 200, 'application/json'),
+        ):
+            with self.subTest(yol=yol):
+                c.request('GET', yol)
+                r = c.getresponse()
+                govde = r.read()
+                self.assertEqual(r.status, beklenen_durum)
+                self.assertEqual(r.getheader('Content-Type'), tur + '; charset=utf-8')
+                self.assertEqual(r.getheader('Cache-Control'), 'no-store')
+                self.assertEqual(r.getheader('Referrer-Policy'), 'no-referrer')
+                self.assertNotIn(sahne_jetonu.encode(), govde)
+                if yol == '/':
+                    self.assertEqual(r.getheader('Location'), '/ortak/')
+
     def test_set_juri_setiyle_ayni(self):
         # YENİ: sunucudaki altı kod veri.js içindeki juriSeti ile aynı ve tek serideki numunelerden
         veri = (ORTAK / 'veri.js').read_text(encoding='utf-8')

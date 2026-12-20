@@ -18,7 +18,7 @@
 
     <header class="ust">
       <div>
-        <h1>Kalite protokolü</h1>
+        <h1 id="belgeBaslik"></h1>
         <p class="ust-aciklama" id="ustAciklama"></p>
       </div>
       <table class="tablo-cizgili">
@@ -34,7 +34,7 @@
       <div id="referanslar"></div>
     </section>
 
-    <p class="ornek-notu">Bu belge örnek veriyle üretilmiştir.</p>
+    <p class="ornek-notu"></p>
     <footer class="antet" data-sayfa="1"></footer>
   </div>
 </article>
@@ -43,7 +43,7 @@
 <article class="sayfa" aria-label="Sayfa 2">
   <div class="cerceve">
 
-    <div class="sayfa-ust"><b>Kalite protokolü</b><span class="es" id="sayfaUstNo"></span></div>
+    <div class="sayfa-ust"><b id="sayfaUstBaslik"></b><span class="es" id="sayfaUstNo"></span></div>
 
     <section class="bolum">
       <h2><span class="es">2</span>Koşullar</h2>
@@ -75,7 +75,7 @@
     </section>
 
     <section class="bolum">
-      <h2><span class="es">4</span>Onay</h2>
+      <h2><span class="es">4</span>Örnek onay alanları</h2>
       <div class="onay">
         <div class="onay-kutusu">
           <b>Alıcı adına</b>
@@ -92,7 +92,7 @@
       </div>
     </section>
 
-    <p class="ornek-notu">Bu belge örnek veriyle üretilmiştir.</p>
+    <p class="ornek-notu"></p>
     <footer class="antet" data-sayfa="2"></footer>
   </div>
 </article>
@@ -133,19 +133,17 @@
   if (!sahne) {
     AKIS.gorulduIsaretle("protokol");
     el("surec").innerHTML = AKIS.surecHTML("protokol", { ileri: { yol: "hafiza.html", metin: "Teslimat sonrası kayıt" } });
-    document.querySelectorAll(".ornek-notu").forEach(n => {
-      n.textContent = "Kararlar bu oturuma aittir. Numuneler ve belge bilgileri örnektir.";
-    });
   }
-  const talep = !sahne && AKIS.talepKaydedildi() ? AKIS.talep() : null;
   const secilen = sahne ? null : AKIS.secilen();
   const aliciAdi = sahne ? P.alici : AKIS.alici.ad || P.alici;
   const ureticiAdi = secilen ? secilen.ad : P.uretici;
-  const urunAdi = talep ? talep.urun : U.ad + ", " + U.cap;
-  const malzemeAdi = talep ? talep.malzeme : U.malzeme;
 
   document.title = P.belgeAdi + " " + P.belgeNo + " Rev. " + H.revizyon;
-  el("ustAciklama").textContent = (talep ? talep.urun : U.tanim + ", " + U.cap) + ". Görsel kusurlar için alıcı ile üreticinin uzlaştığı kabul sınırları.";
+  el("belgeBaslik").textContent = el("sayfaUstBaslik").textContent = P.belgeAdi;
+  el("ustAciklama").textContent = VERI.kaliteKapsami;
+  document.querySelectorAll(".ornek-notu").forEach(n => {
+    n.textContent = "Sabit demo serisi: siyah ABS kapak, ön yüz (A bölgesi), çizik. " + VERI.kaliteSiniri;
+  });
   el("sayfaUstNo").textContent = P.belgeNo + " Rev. " + H.revizyon;
 
   /* Revizyon tablosu: açıklamalar ilgili turun kararlarından üretilir */
@@ -278,9 +276,9 @@
       h("Revizyon", H.revizyon, "", true) +
       h("Tarih", H.tarih, "", true) +
       h("Sayfa", a.dataset.sayfa + " / " + sayfaSayisi, "", true) +
-      h("Ürün", urunAdi, "genis-2") +
-      h("Malzeme", malzemeAdi) +
-      h("Yüzey", U.yuzey) +
+      h("Demo parçası", U.ad + ", " + U.cap, "genis-2") +
+      h("Demo malzemesi", U.malzeme) +
+      h("Demo yüzeyi", U.yuzey) +
       h("Alıcı", aliciAdi) +
       h("Üretici", ureticiAdi, "genis-4");
   });

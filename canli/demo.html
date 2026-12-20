@@ -7,14 +7,120 @@
 <title>Kör değerlendirme</title>
 <link rel="stylesheet" href="/stil.css">
 <style>
-#panel {padding:3vw}
-#qr svg {width:min(26vw,32vh);height:auto;float:right}
-#matris {clear:both;display:grid;grid-template-columns:repeat(6,1fr);gap:1vw;padding-top:2vh}
-#matris .gorsel {height:24vh}
-#panel button, #tekrar {min-height:48px;padding:10px;background:var(--metin);color:var(--zemin-derin)}
 #durum {padding:12px}
 #durum:empty {display:none}
-@media(max-width:800px){#matris{grid-template-columns:repeat(2,1fr)}}
+#tekrar {min-height:48px;padding:10px;background:var(--metin);color:var(--zemin-derin)}
+#panel {
+  min-height:100svh;
+  padding:clamp(24px,4vw,64px);
+  background:radial-gradient(ellipse at 27% 25%,#2b2d30,transparent 65%),var(--zemin-derin);
+}
+.sahne-baslik,.sahne-kunye,.oy-baslik,.numune-baslik {
+  display:flex;align-items:center;justify-content:space-between;gap:20px
+}
+.sahne-baslik {border-bottom:1px solid #53565b;padding-bottom:18px}
+.sahne-baglanti {display:flex;align-items:center;flex-wrap:wrap;gap:8px 24px}
+.sahne-baglanti a {color:var(--metin);text-underline-offset:4px}
+#yerelUyaris {margin:0;text-align:center;color:#d0d1d3;font-size:.85rem}
+.sahne-etiket,.sahne-kunye,.oy-etiket {
+  font-size:clamp(.72rem,1vw,.9rem);font-weight:700;letter-spacing:.12em;text-transform:uppercase
+}
+.sahne-etiket::before {
+  content:"";display:inline-block;width:.6em;height:.6em;background:currentColor;
+  margin-right:.8em;vertical-align:.12em
+}
+#oturumDurumu,.sahne-kunye,.oy-etiket {color:#c3c5c8}
+.sahne-giris {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,28%);gap:clamp(24px,6vw,100px);
+  align-items:center;padding:clamp(36px,7vh,100px) 0
+}
+.sahne-giris h1 {font-size:clamp(3.3rem,8vw,9rem);line-height:.9;letter-spacing:-.075em;margin:0}
+.sahne-giris h1 + p {font-size:clamp(1rem,1.65vw,1.6rem);color:#d0d1d3;max-width:36ch}
+#katilim {
+  background:#222427;border:1px solid #55585d;padding:clamp(16px,2.3vw,34px);
+  display:grid;gap:14px;justify-items:center
+}
+#katilim strong {font-size:clamp(1rem,1.4vw,1.4rem);text-align:center}
+#qr {width:min(100%,31vh)}
+#qr:empty {display:none}
+#qr svg {display:block;width:100%;height:auto}
+#adres {width:100%;margin:0;overflow-wrap:anywhere;text-align:center;font-size:clamp(.75rem,1.05vw,1rem);color:#d0d1d3}
+.sahne-ilerleme {display:grid;grid-template-columns:1fr auto;align-items:end;gap:24px}
+#sayac {margin:.6em 0;font-size:clamp(1.05rem,2.1vw,2rem);font-weight:650}
+#ilerleme {appearance:none;width:100%;height:7px;display:block;border:0;background:#45474c}
+#ilerleme::-webkit-progress-bar {background:#45474c}
+#ilerleme::-webkit-progress-value {background:#e9e9e5;transition:width .3s ease}
+#ilerleme::-moz-progress-bar {background:#e9e9e5}
+#ac {
+  min-height:48px;padding:14px 24px;border:1px solid var(--metin);background:var(--metin);
+  color:var(--zemin-derin);font-weight:700;cursor:pointer
+}
+#ac:disabled {opacity:.5;cursor:default}
+#panel.acik {padding-block:clamp(20px,3vh,42px)}
+#panel.acik .sahne-giris {display:none}
+#panel.acik .sahne-ilerleme {padding:16px 0}
+#sonuc {animation:sonuc-giris .48s cubic-bezier(.16,1,.3,1) both}
+@keyframes sonuc-giris {from {opacity:0;transform:translateY(12px)} to {opacity:1;transform:none}}
+.oy-baslik {align-items:end;border-top:1px solid #53565b;padding:20px 0}
+.oy-baslik h2 {font-size:clamp(1.8rem,3vw,3.2rem);letter-spacing:-.045em;margin:0}
+.oy-baslik p {color:#c3c5c8;margin:0;max-width:43ch}
+.sonuc-yerlesim {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.95fr);gap:14px;align-items:start}
+.sonuc-yerlesim:has(#odak[hidden]) {grid-template-columns:1fr}
+#odak,.numune-sonuc {background:#242629;border:1px solid #4c4f54;min-width:0}
+.odak-icerik,.numune-icerik {padding:clamp(11px,1.15vw,20px)}
+#odak .gorsel {height:clamp(170px,28vh,350px)}
+#odak h3 {font-size:clamp(1.7rem,3.2vw,3rem);margin:.25em 0;letter-spacing:-.045em}
+#odak p {margin:.55em 0;line-height:1.45}
+#matris {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.numune-sonuc .gorsel {height:clamp(70px,11vh,150px)}
+.numune-sonuc.odakta {border-color:#c3c5c8}
+.numune-baslik h3 {margin:0;font-size:clamp(1.18rem,1.8vw,1.7rem)}
+.numune-baslik span,.numune-aciklama {color:#d1d2d4;font-size:.88rem}
+.numune-aciklama {min-height:2.35em;margin:.75em 0 0}
+.oy-satiri {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0 0;
+  font-size:clamp(.66rem,.9vw,.9rem)
+}
+.oy-kume {border-top:2px solid var(--karar-rengi);padding-top:5px;min-width:0}
+.oy-kume.gecer {--karar-rengi:var(--gecer)}
+.oy-kume.kararsiz {--karar-rengi:var(--kararsiz)}
+.oy-kume.gecmez {--karar-rengi:var(--gecmez)}
+.oy-kume b {display:block;font-size:1.4em;margin-top:2px}
+.oy-isaretleri {display:flex;flex-wrap:wrap;gap:4px;padding:5px 0 0}
+.tek-oy {width:8px;height:8px;background:var(--karar-rengi);display:block}
+.gecer .tek-oy {border-radius:50%}
+.kararsiz .tek-oy {clip-path:polygon(50% 0,100% 100%,0 100%)}
+.gecmez .tek-oy {clip-path:polygon(0 20%,20% 0,50% 30%,80% 0,100% 20%,70% 50%,100% 80%,80% 100%,50% 70%,20% 100%,0 80%,30% 50%)}
+/* Sahne, dizüstü bilgisayardan 720p projeksiyona da tek karede sığar. */
+@media(min-width:901px) and (max-height:960px){
+  #panel {padding-block:3vh}
+  .sahne-giris {padding-block:5vh}
+  #panel.acik {padding:1.8vh 3vw}
+  .acik .sahne-baslik {padding-bottom:9px}
+  #panel.acik .sahne-ilerleme {padding:10px 0}
+  .acik .sahne-kunye {display:none}
+  .acik #sayac {margin:0 0 .3em}
+  .oy-baslik {padding:12px 0}
+  .oy-baslik h2 {font-size:2.6vw}
+  .numune-icerik {padding:10px 12px}
+  .numune-aciklama {min-height:1.2em;margin-top:.4em}
+  .numune-sonuc .gorsel {height:10vh}
+  .oy-satiri {margin-top:6px;font-size:13px}
+  .oy-isaretleri {gap:3px}
+}
+@media(max-width:900px){
+  .sonuc-yerlesim {grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .sahne-giris,.sahne-ilerleme {grid-template-columns:1fr;padding:28px 0}
+  .sahne-giris h1 {font-size:clamp(2.4rem,10.5vw,3.6rem)}
+  .oy-baslik {align-items:start;flex-direction:column;gap:6px}
+  #matris {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){
+  #sonuc {animation:none}
+  #ilerleme::-webkit-progress-value {transition:none}
+}
 </style>
 </head>
 <body class="telefon-govde">
@@ -51,15 +157,43 @@
     </div>
   </section>
 </main>
-<section hidden id="panel">
-  <div id="qr"></div>
-  <h1>Canlı jüri</h1>
-  <p id="adres"></p>
-  <p id="sayac" role="status"></p>
-  <button id="ac">Sonuçları göster</button>
+<section hidden id="panel" aria-label="Canlı jüri sahnesi">
+  <header class="sahne-baslik">
+    <span class="sahne-etiket">Canlı jüri</span>
+    <div class="sahne-baglanti">
+      <span id="oturumDurumu" role="status">Bağlanıyor…</span>
+      <a href="/ortak/">Uygulamaya dön</a>
+    </div>
+  </header>
+  <div class="sahne-giris">
+    <div>
+      <h1>Kör<br>değerlendirme</h1>
+      <p>Altı numuneyi inceleyin ve her biri için kendi kararınızı verin.</p>
+    </div>
+    <div id="katilim">
+      <strong>Katılmak için karekodu okutun</strong>
+      <div id="qr"></div>
+      <p id="adres"></p>
+      <p id="yerelUyaris" hidden>Bu adres yalnızca bu bilgisayarda açılır. Telefonla katılım için sunucuyu yerel ağ adresiyle başlatın ve aynı ağa bağlanın.</p>
+    </div>
+  </div>
+  <div class="sahne-ilerleme">
+    <div>
+      <span class="sahne-kunye">Katılım durumu</span>
+      <p id="sayac" role="status"></p>
+      <progress id="ilerleme" aria-label="Oylamayı tamamlayan katılımcılar" max="1" value="0"></progress>
+    </div>
+    <button id="ac" type="button" aria-controls="sonuc" aria-expanded="false" disabled>Sonuçları göster</button>
+  </div>
   <div hidden id="sonuc">
-    <p>Yalnızca canlı oylar · Üretici kararı örnektir ve sayıma girmez.</p>
-    <div id="matris"></div>
+    <header class="oy-baslik">
+      <h2>Canlı oy dağılımı</h2>
+      <p>Her işaret bir anonim oyu gösterir. “Kararsız” bir oydur. Yanıtı beklenen katılımcılar ayrıca belirtilir.</p>
+    </header>
+    <div class="sonuc-yerlesim">
+      <aside id="odak" hidden></aside>
+      <div id="matris"></div>
+    </div>
   </div>
 </section>
 <script src="/veri.js"></script>
@@ -86,32 +220,101 @@ function sahne() {
   document.body.className = "";
   document.querySelector("main").hidden = true;
   el("panel").hidden = false;
-  el("ac").onclick = () => {
-    el("sonuc").hidden = !el("sonuc").hidden;
-    el("ac").textContent = el("sonuc").hidden ? "Sonuçları göster" : "Sonuçları gizle";
-  };
+  el("yerelUyaris").hidden = !["localhost","127.0.0.1","[::1]"].includes(location.hostname);
+
   const ad = {gecer:"Geçer", kararsiz:"Kararsız", gecmez:"Geçmez"};
+  const sonuc = el("sonuc");
+  const ac = el("ac");
+  let guncel;
+  let onceki;
+  ac.onclick = () => {
+    sonuc.hidden = !sonuc.hidden;
+    el("panel").classList.toggle("acik", !sonuc.hidden);
+    ac.setAttribute("aria-expanded", String(!sonuc.hidden));
+    ac.textContent = sonuc.hidden ? "Sonuçları göster" : "Sonuçları gizle";
+    if (sonuc.hidden) {
+      el("matris").replaceChildren();
+      el("odak").replaceChildren();
+      onceki = undefined;
+    } else {
+      goster();
+    }
+  };
+
+  function oylarHTML(sayim) {
+    return '<div class="oy-satiri">' + Object.entries(ad).map(([karar, etiket], i) =>
+      '<div class="oy-kume '+karar+'">'+etiket+' <b>'+sayim[i]+'</b>'+
+      '<div class="oy-isaretleri" aria-hidden="true">' +
+      '<i class="tek-oy"></i>'.repeat(sayim[i])+'</div></div>'
+    ).join("") + '</div>';
+  }
+
+  function goster() {
+    if (!guncel || sonuc.hidden) return;
+    const {adet, sayim} = guncel;
+    const imza = JSON.stringify([adet, sayim]);
+    if (imza === onceki) return;
+    onceki = imza;
+
+    const satirlar = VERI.juriSeti.map(kod => {
+      const oy = sayim[kod];
+      const toplam = oy.reduce((a, b) => a + b, 0);
+      const bekleyen = adet - toplam;
+      const enCok = Math.max(...oy);
+      const esit = toplam > 0 && oy.filter(n => n === enCok).length > 1;
+      const karsit = oy[0] + oy[2];
+      return {kod, oy, toplam, esit, bekleyen, karsit, ayrisim: karsit ? Math.min(oy[0], oy[2]) / karsit : 0};
+    });
+    const odak = satirlar.filter(n => n.ayrisim > 0)
+      .sort((a, b) => b.ayrisim - a.ayrisim || b.karsit - a.karsit)[0];
+    el("odak").hidden = !odak;
+    if (!odak) el("odak").replaceChildren();
+    if (odak) {
+      el("odak").innerHTML =
+        ORTAK.gorselHTML(ORTAK.numune(odak.kod)) +
+        '<div class="odak-icerik"><span class="oy-etiket">En dengeli görüş ayrılığı</span>'+
+        '<h3>'+odak.kod+'</h3><p>Geçer ve Geçmez oyları bu numunede birbirine oransal olarak en yakın.</p>'+
+        '<p><strong>'+odak.oy[0]+' Geçer · '+odak.oy[2]+' Geçmez</strong></p></div>';
+    }
+    el("matris").innerHTML = satirlar.map(n => {
+      const durum = [n.toplam ? (n.esit ? "En yüksek oylar eşit" : "") : "Henüz oy yok",
+        n.bekleyen ? n.bekleyen+" yanıt bekleniyor" : ""].filter(Boolean).join(" · ");
+      return '<section class="numune-sonuc'+(n === odak ? ' odakta' : '')+'">'+
+        ORTAK.gorselHTML(ORTAK.numune(n.kod))+
+        '<div class="numune-icerik"><header class="numune-baslik"><h3>'+n.kod+'</h3>'+
+        '<span>'+n.toplam+' oy</span></header><div id="'+n.kod+'">'+oylarHTML(n.oy)+'</div>'+
+        '<p class="numune-aciklama">'+durum+'</p></div></section>';
+    }).join("");
+  }
+
+  function metin(id, deger) {
+    if (el(id).textContent !== deger) el(id).textContent = deger;
+  }
+
   async function yenile() {
     try {
       const d = await istek(yol + "/sonuc");
+      guncel = d;
       if (!el("qr").firstChild) {
         const adres = location.origin + d.yol;
         el("adres").textContent = adres;
         el("qr").innerHTML = KAREKOD.svg(adres, {duzey:"M"});
-        el("matris").innerHTML = VERI.juriSeti.map(k =>
-          '<section><h2>'+k+'</h2>'+ORTAK.gorselHTML(ORTAK.numune(k))+
-          '<p id="'+k+'"></p>Örnek üretici · '+ad[VERI.uretici[k]]+'</section>'
-        ).join("");
       }
-      for (const k of VERI.juriSeti) {
-        const [g,b,x] = d.sayim[k];
-        el(k).innerHTML = "Geçer "+g+"<br>Kararsız "+b+"<br>Geçmez "+x;
-      }
-      el("sayac").textContent = d.adet+" katılımcı · "+d.biten+" kişi tamamladı";
+      metin("oturumDurumu", "Oturum açık");
+      metin("sayac", d.adet+" katılımcı · "+d.biten+" kişi tamamladı");
+      el("ilerleme").max = d.adet || 1;
+      el("ilerleme").value = d.biten;
+      ac.disabled = false;
       el("matris").hidden = false;
+      goster();
+      el("odak").hidden = !el("odak").firstChild;
     } catch {
-      el("sayac").textContent = hata+" Yeniden deneniyor.";
+      guncel = undefined;
+      metin("oturumDurumu", "Yeniden bağlanıyor…");
+      metin("sayac", hata);
+      ac.disabled = sonuc.hidden;
       el("matris").hidden = true;
+      el("odak").hidden = true;
     }
     setTimeout(yenile, 1200);
   }

@@ -33,14 +33,16 @@
     </nav>
 
     <div class="giris-alt">
-      <a class="bag" href="gri-bolge.html?sahne">Sahne kipi</a>
+      <button type="button" class="bag" id="canli" hidden>Canlı jüriyi aç</button>
+      <a class="bag" href="gri-bolge.html?sahne">Örnek sahne</a>
+      <span class="not" role="status" id="sahneBilgi" hidden></span>
       <button type="button" class="bag" id="bastan">Baştan başla</button>
       <span class="onay-sorusu" id="onaySorusu" hidden>
         Bu tarayıcıdaki talep, yanıtlar, iki tarafın kararları ve kayıtlar silinecek; üretici görünümündekiler dahil.
         <button type="button" class="ikincil" id="bastanEvet">Sil ve baştan başla</button>
         <button type="button" class="bag" id="bastanHayir">Vazgeç</button>
       </span>
-      <span class="not" id="giriNot" role="status">Örnek veriyle çalışır; her şey bu tarayıcıda saklanır.</span>
+      <span class="not" id="giriNot" role="status">Ticari prova bu tarayıcıda saklanır.</span>
     </div>
   </div>
 
@@ -54,6 +56,48 @@
 (function () {
   "use strict";
   const el = id => document.getElementById(id);
+
+  // Özel sunucu bağlantısını yalnız sunum sekmesinde tut. Genel girişte
+  // özel sahne adresini keşfetmeye çalışma, eski oturumu örnek oylarla değiştirme.
+  const anahtar = "ortak.sunum";
+  const gelen = new URLSearchParams(location.hash.slice(1)).get("sahne");
+  let sahneKodu = gelen;
+  if (gelen !== null) history.replaceState(null, "", location.pathname + location.search);
+  try {
+    if (gelen === null) sahneKodu = sessionStorage.getItem(anahtar);
+    else sessionStorage.setItem(anahtar, gelen);
+  } catch { /* Depolama kapalıyken ilk açılışta da çalışır. */ }
+  if (sahneKodu && /^[a-zA-Z0-9_-]{32}$/.test(sahneKodu)) {
+    const dugme = el("canli"), bilgi = el("sahneBilgi");
+    const yol = "/s/" + sahneKodu;
+    dugme.hidden = false;
+    dugme.style.color = "var(--metin)";
+    async function dogrula(ac) {
+      if (dugme.disabled) return;
+      dugme.disabled = true;
+      bilgi.hidden = false;
+      bilgi.textContent = "Canlı oturum kontrol ediliyor…";
+      const kontrol = new AbortController();
+      const sure = setTimeout(() => kontrol.abort(), 3500);
+      try {
+        const yanit = await fetch(yol + "/sonuc", {cache:"no-store", signal:kontrol.signal});
+        if (!yanit.ok) throw new Error();
+        const veri = await yanit.json();
+        if (!Number.isInteger(veri.adet) || !veri.yol?.startsWith("/j/")) throw new Error();
+        bilgi.textContent = "Canlı oturum hazır";
+        dugme.textContent = "Canlı jüriyi aç →";
+        if (ac) location.assign(yol);
+      } catch {
+        dugme.textContent = "Canlı bağlantıyı yeniden dene";
+        bilgi.textContent = "Oturuma erişilemiyor. Sunucu yeniden başladıysa yeni özel bağlantıyı açın.";
+      } finally {
+        clearTimeout(sure);
+        dugme.disabled = false;
+      }
+    }
+    dugme.onclick = () => dogrula(true);
+    window.addEventListener("pageshow", () => dogrula(false));
+  }
 
   /* Gri bölgede kalmaya en yatkın numune: iki turun ikisinde de açık kalan */
   const ikinci = ORTAK.tur(2, false);

@@ -16,7 +16,7 @@
 <main class="ekran hafiza">
   <header class="ekran-baslik">
     <h1>Teslimat sonrası</h1>
-    <p>Parçalar teslim edildi. Sonucu kaydedin: aynı üreticiyle bir sonraki işte, oturum açılırken karşınıza çıkar.</p>
+    <p>Bu talep için örnek bir teslimat sonucu girin. Kayıt aynı üreticiyle sonraki demo oturumunda görünür.</p>
   </header>
 
   <div class="siparis-satiri" id="siparis"></div>
@@ -24,7 +24,7 @@
   <div class="hafiza-duzeni">
     <form class="sonuc-formu" id="form" novalidate>
       <fieldset>
-        <legend>Teslimatın sonucu</legend>
+        <legend>Örnek teslimat sonucu</legend>
         <div class="secim">
           <label><input type="radio" name="sonuc" value="kabul">Kabul</label>
           <label><input type="radio" name="sonuc" value="kismi">Kısmi ret</label>
@@ -35,7 +35,7 @@
       <div id="kusurAlani" hidden>
         <fieldset>
           <legend>Ret nedeni olan kusur</legend>
-          <p class="aciklama">Protokol yalnız A bölgesindeki çiziği kapsar. Ret başka bir kusurdan ya da bölgeden geldiyse onu seçin; o kusur için ayrı numune serisi gerekir.</p>
+          <p class="aciklama">Örnek ret kaydı için kusuru ve bölgeyi seçin. Kalite demosunun kapsamı, ABS kapağın ön yüzündeki (A bölgesi) çiziklerle sınırlıdır.</p>
           <div class="secim">
             <label><input type="radio" name="tur" value="cizik">Çizik</label>
             <label><input type="radio" name="tur" value="capak">Çapak</label>
@@ -90,9 +90,9 @@
     const ad = uretici ? uretici.id + " " + uretici.ad : P.uretici;
     el("siparis").innerHTML =
       '<div><span>Üretici</span><b>' + kac(ad) + '</b></div>' +
-      '<div><span>Parça</span><b>' + kac(talep.urun) + '</b></div>' +
+      '<div><span>Talepteki parça</span><b>' + kac(talep.urun) + '</b></div>' +
       '<div><span>Adet</span><b>' + AKIS.sayi(talep.adet) + '</b></div>' +
-      '<div><span>Kalite protokolü</span><b>' + (H ? kac(P.belgeNo + " Rev. " + H.revizyon) : "Değerlendirme bekleniyor") + '</b></div>';
+      '<div><span>Örnek kalite protokolü</span><b>' + (H ? kac(P.belgeNo + " Rev. " + H.revizyon) : "Değerlendirme bekleniyor") + '</b></div>';
     const kisa = uretici ? uretici.ad : "üretici";
     el("gizlilik").innerHTML = '<b>Bu kayıt yalnız iki tarafa görünür:</b> ' + kac(AKIS.alici.ad) + ' ve ' + kac(kisa) +
       '. Eşleştirmeyi etkilemez; üretici aramasında, sıralamada ya da puan olarak hiçbir yerde kullanılmaz.';
@@ -108,8 +108,8 @@
     }
     const son = kayitlar[kayitlar.length - 1];
     el("onizleme").innerHTML =
-      '<p class="taraf-adi">Alıcının gördüğü</p><p class="uyari-satiri">' + kac(AKIS.hafizaSatiri(son, "alici")) + '</p>' +
-      '<p class="taraf-adi">' + kac(uretici.ad) + ' firmasının gördüğü</p><p class="uyari-satiri">' + kac(AKIS.hafizaSatiri(son, "uretici")) + '</p>' +
+      '<p class="taraf-adi">Alıcının gördüğü</p><p class="uyari-satiri">' + kac(AKIS.hafizaSatiri(son)) + '</p>' +
+      '<p class="taraf-adi">' + kac(uretici.ad) + ' firmasının gördüğü</p><p class="uyari-satiri">' + kac(AKIS.hafizaSatiri(son)) + '</p>' +
       '<p><a class="bag" href="oturum.html">Oturum ekranında görün</a></p>';
     el("kayitlar").hidden = false;
     el("kayitlar").innerHTML = kayitlar.slice().reverse().map(k =>
