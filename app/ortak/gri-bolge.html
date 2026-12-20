@@ -35,18 +35,20 @@
         </div>
       </div>
       <div class="sutunlar" id="sutunlar"></div>
-      <div id="gruplar" hidden></div>
       <div class="katman ust" aria-hidden="true">
         <div class="cizgi uretici sag" id="cizgiU" hidden>
           <div class="cizgi-etiket">Üretici sınırı<small>buraya kadar geçer</small></div>
         </div>
         <div class="cizgi alici sol" id="cizgiA" hidden>
-          <div class="cizgi-etiket">Alıcı sınırı<small>çoğunluk buraya kadar geçer</small></div>
+          <div class="cizgi-etiket">Alıcı sınırı<small id="cizgiAAlt">çoğunluk buraya kadar geçer</small></div>
         </div>
         <div class="sinir-yok" id="sinirYok" hidden></div>
       </div>
     </div>
   </main>
+
+  <!-- Ticari akış: tek grupta her taraf için tek sınır cümlesi; birden çok grupta grup listesi -->
+  <div id="gruplar" hidden></div>
 
   <footer class="sahne-alt">
     <nav class="durumlar" aria-label="Sahne durumu">
@@ -63,7 +65,7 @@
       </div>
       <div class="satir">
         <span class="oge"><span class="cizgi-ornek"></span>üreticinin sınırı</span>
-        <span class="oge"><span class="cizgi-ornek kesik"></span>alıcı tarafının sınırı, çoğunluk kararı</span>
+        <span class="oge" id="lejantAlici"><span class="cizgi-ornek kesik"></span>alıcı tarafının sınırı, çoğunluk kararı</span>
         <span class="oge"><span class="tarama-ornek"></span>gri bölge, iki sınırın arası</span>
       </div>
       <p class="dipnot" id="dipnot" hidden></p>
@@ -108,10 +110,10 @@
   /* Karekod: jüri kipindeki değerlendirme ekranının bu sunucudaki tam adresi */
   const juriAdresi = new URL("degerlendirme.html?juri", location.href).href;
   if (!sahneKipi) {
-    document.getElementById("karekod").hidden = true;
-    document.querySelector(".yonerge").hidden = true;
-    document.querySelector(".cizgi-ornek").parentElement.parentElement.textContent =
-      "Sınırlar yalnız aynı kusur ve yüzeyde gözlenen ölçülerdir. Ara değerler denenmedi.";
+    /* Ticari akışta iki taraf var: alıcı ve üretici. Katılımcı sayacı ve jüri karekodu yok. */
+    document.querySelector(".katilim").hidden = true;
+    document.getElementById("cizgiAAlt").textContent = "buraya kadar geçer";
+    document.getElementById("lejantAlici").lastChild.textContent = "alıcının sınırı";
   } else document.getElementById("karekod").innerHTML = KAREKOD.svg(juriAdresi, { duzey: "M", etiket: "Karekod: " + juriAdresi });
 
   /* stil.css ile aynı ölçüler: --sutun ve --ara */
@@ -124,9 +126,16 @@
   const sira = sahneKipi ? ORTAK.sirali() : VERI.numuneler;
   const U = VERI.urun;
 
+  /* Bütün numuneler aynı kusur ve bölgedeyse yatay eksen ölçünün kendisidir */
+  const tekSeri = sira.every(n => n.tur === sira[0].tur && n.bolge === sira[0].bolge);
+  const ilkN = sira[0];
+  const eksenAdi = ilkN.tur === "cizik" ? "Çizik<br>uzunluğu, mm" : ORTAK.turAdi[ilkN.tur].charAt(0).toLocaleUpperCase("tr") + ORTAK.turAdi[ilkN.tur].slice(1) + "<br>ölçüsü, mm";
+  const eksenYonu = ilkN.tur === "cizik" ? "kısadan uzuna" : "küçükten büyüğe";
+
   const BASLIK = {
     1: ["Kararlar gizli", "Katılımcılar karar veriyor. Sonuçlar herkes bitirince açılacak."],
-    2: ["İlk değerlendirme", U.tanim + ", " + U.cap + ". " + sira.length + " numune, kusur şiddetine göre hafiften ağıra."],
+    2: ["İlk değerlendirme", U.tanim + ", " + U.cap + ". " + sira.length + " numune" +
+      (tekSeri ? ", " + ilkN.bolge + " bölgesinde " + ORTAK.turAdi[ilkN.tur] + "; " + eksenYonu + "." : ", kusur şiddetine göre hafiften ağıra.")],
     3: ["Uzlaşma sonrası", "İkinci tur: aynı " + sira.length + " numune, tartışmadan sonra yeniden değerlendirildi."]
   };
 
@@ -137,7 +146,7 @@
       '<div class="h-gorsel"><div class="gorsel-kutu">' + ORTAK.gorselHTML(n) +
         '<span class="bolge-harfi" aria-hidden="true">' + n.bolge + '</span></div></div>' +
       '<div class="h-kunye"><span class="kunye-kod">' + n.kod + '</span>' +
-        '<span class="kunye-tur">' + ORTAK.turAdi[n.tur] + ', ' + n.olcu + '</span></div>' +
+        '<span class="kunye-tur">' + (tekSeri ? n.olcu : ORTAK.turAdi[n.tur] + ', ' + n.olcu) + '</span></div>' +
       '<div class="dinamik"></div>' +
       '<div class="h-bant-alt"></div>' +
     '</div>'
@@ -191,30 +200,34 @@
     if (kilit) alt = (ureticiKaydi && ureticiKaydi.tamam ? "Üretici kararlarını verdi. " : "") +
       "Sonuçlar iki taraf da 12 numuneyi tamamlayınca açılır.";
     el("durumAlt").textContent = alt;
-    el("katilimciSayisi").textContent = String(ilk.katilimcilar.length);
+    if (sahneKipi) el("katilimciSayisi").textContent = String(ilk.katilimcilar.length);
     el("lejantCihaz").hidden = !cihazVar;
 
     /* Etiket sütunu */
     let e = '<div class="h-ust"></div>' +
-      (!sahneKipi ? '<div class="h-gorsel">Kusur türü<br>ve bölge</div>' :
+      (tekSeri ? '<div class="h-gorsel"><span class="siddet-yonu">' + eksenAdi + '</span>' +
+        '<span class="siddet-alt">' + ilkN.bolge + ' bölgesi,<br>' + eksenYonu + '</span></div>' :
+      !sahneKipi ? '<div class="h-gorsel">Kusur türü<br>ve bölge</div>' :
       '<div class="h-gorsel"><span class="siddet-yonu">Kusur şiddeti</span>' +
         '<span class="siddet-alt">hafiften ağıra,<br>soldan sağa</span></div>') +
       '<div class="h-kunye"></div>' +
       '<div class="h-uretici">Üretici' + ((durum === 1 && ureticiKaydi) || (durum === 2 && veri.ureticiGercek)
         ? '<span class="not">' + ORTAK.kacis(ureticiKaydi.uretici) + '</span>' : '') + '</div>' +
-      '<div class="h-grup">Alıcı tarafı</div>';
+      '<div class="h-grup">' + (sahneKipi ? 'Alıcı tarafı' : '') + '</div>';
     satirlar.forEach(k => {
       let not = "";
       if (k.cihaz) not = '<span class="not">' + (k.ikinciTurdaYok ? "2. turda yok" : "bu cihaz") + '</span>';
       else if (sahneKipi && acik && !k.sinir.tutarli) not = '<span class="not">tutarsız</span>';
       e += '<div class="h-satir' + (k.cihaz ? " cihaz-satiri" : "") + '">' + k.ad + not + '</div>';
     });
-    e += '<div class="h-sayi">' + (acik ? "Geçer diyen" : "Gelen karar") + '</div>' +
+    e += '<div class="h-sayi">' + (!sahneKipi ? "" : acik ? "Geçer diyen" : "Gelen karar") + '</div>' +
       '<div class="h-bant-alt"></div>';
     el("etiketler").innerHTML = e;
 
+    /* Ticari akış: tek kusur grubunda iki tarafın sınırı ve gri bölge gerçek kararlardan */
+    const ts = !sahneKipi && acik ? ORTAK.ticariSinirlar(veri) : null;
     /* Sütunların değişen kısmı */
-    const gri = acik ? veri.gri : null;
+    const gri = !acik ? null : sahneKipi ? veri.gri : (ts && ts.tekGrup ? ts.gri : null);
     sira.forEach((n, i) => {
       const s = veri.sayimlar[i];
       let d = '<div class="h-uretici">' + isaret(durum === 1 ? ureticiGizliDizi[i] : veri.ureticiDizi[i], durum) + '</div>' +
@@ -222,10 +235,10 @@
       satirlar.forEach(k => {
         d += '<div class="h-satir' + (k.cihaz ? " cihaz" : "") + '">' + isaret(k.kararlar[n.kod], durum) + '</div>';
       });
-      d += '<div class="h-sayi">' + (acik ? "<b>" + s.gecer + "</b>/" + s.n : "<b>" + s.n + "</b>") + '</div>';
+      d += '<div class="h-sayi">' + (!sahneKipi ? "" : acik ? "<b>" + s.gecer + "</b>/" + s.n : "<b>" + s.n + "</b>") + '</div>';
       sutunlar[i].querySelector(".dinamik").innerHTML = d;
 
-      const disarida = !!(gri && gri.adet > 0 && (i < gri.bas || i >= gri.son));
+      const disarida = !!(gri && gri.adet > 0 && gri.kodlar.indexOf(n.kod) < 0);
       sutunlar[i].classList.toggle("disarida", disarida);
     });
 
@@ -233,8 +246,25 @@
       const gruplar = el("gruplar");
       gruplar.hidden = !acik;
       gruplar.replaceChildren();
+      gruplar.classList.toggle("tek", !!(ts && ts.tekGrup));
       el("ozet").textContent = alt;
-      if (acik) {
+      const tek = ts && ts.tekGrup;
+      cizgileriYerlestir(tek ? cizgiDurumu(ts.uretici) : null, tek ? cizgiDurumu(ts.alici) : null, gri);
+      el("sinirYok").hidden = true;
+      el("dipnot").hidden = !tek;
+      el("dipnot").textContent = tek ? "Sınır çizgisi, bir tarafın geçer dediği en uzun numune ile geçmez dediği en kısa numune arasındadır. Aradaki uzunluklar denenmedi." : "";
+      if (tek) {
+        /* Her taraf için tek cümle; görselin söylemediği ölçüleri ve sınır çıkmama nedenini verir */
+        const cumleler = [ORTAK.sinirCumlesi("Alıcı", ts.alici), ORTAK.sinirCumlesi("Üretici, " + veri.ureticiId, ts.uretici)];
+        if (gri) cumleler.push(gri.adet === 0 ? "İki sınır aynı yerde; gri bölge yok."
+          : "Gri bölge: " + ts.sira.slice(gri.bas, gri.son).map(n => n.kod + " (" + n.olcu + ")").join(", ") + ". Uzlaşmada birlikte görüşülür.");
+        cumleler.forEach(c => {
+          const p = document.createElement("p");
+          p.textContent = c;
+          gruplar.append(p);
+        });
+        el("ozet").textContent = alt + " " + cumleler.join(" ");
+      } else if (acik) {
         for (const g of ORTAK.kusurGruplari(veri)) {
           const satir = document.createElement("div");
           satir.textContent = g.ad + " · " + g.numuneler.map(n => n.kod).join(", ");
@@ -263,12 +293,16 @@
     history.replaceState(null, "", "#" + durum);
   }
 
-  function sahneSinirlari(veri, acik, gri, ilk) {
-    /* Sınır çizgileri (uzatma çizgileri) */
-    const u = veri.ureticiSinir, a = veri.aliciSinir;
+  /* Ticari taraf sonucunu sinirBul biçimine çevirir: { tutarli, sinir } */
+  const cizgiDurumu = s => ({ tutarli: s.cizgi, sinir: s.sinir });
+
+  /* Sınır çizgileri (uzatma çizgileri) ve gri bölge taraması. u, a: { tutarli, sinir } ya da null (çizgi yok) */
+  function cizgileriYerlestir(u, a, gri) {
+    u = u || { tutarli: false };
+    a = a || { tutarli: false };
     const cizgiU = el("cizgiU"), cizgiA = el("cizgiA");
-    cizgiU.hidden = !acik || !u.tutarli;
-    cizgiA.hidden = !acik || !a.tutarli;
+    cizgiU.hidden = !u.tutarli;
+    cizgiA.hidden = !a.tutarli;
     if (u.tutarli) cizgiU.style.transform = "translateX(" + sinirX(u.sinir) + "px)";
     if (a.tutarli) cizgiA.style.transform = "translateX(" + sinirX(a.sinir) + "px)";
     /* Soldaki çizginin etiketi sola, sağdakinin sağa yazılır; çakışmazlar */
@@ -278,6 +312,21 @@
     cizgiA.classList.toggle("sag", !ureticiSagda);
     cizgiA.classList.toggle("sol", ureticiSagda);
 
+    /* Gri bölge: kesit taraması ve üstündeki ölçü çizgisi */
+    const kesit = el("kesit");
+    kesit.hidden = !gri;
+    if (gri) {
+      kesit.style.transform = "translateX(" + sinirX(gri.bas) + "px)";
+      kesit.style.width = (sinirX(gri.son) - sinirX(gri.bas)) + "px";
+      kesit.classList.toggle("kapali", gri.adet === 0);
+      el("olcuSayi").textContent = gri.adet > 0 ? gri.adet + " numune" : "kapandı";
+    }
+  }
+
+  function sahneSinirlari(veri, acik, gri, ilk) {
+    const u = veri.ureticiSinir, a = veri.aliciSinir;
+    cizgileriYerlestir(acik ? u : null, acik ? a : null, gri);
+
     /* Sınır çıkmayan taraf için not; yapay sınır çizilmez */
     const notlar = [];
     if (acik && !u.tutarli) notlar.push("Üretici: bu kararlardan tek bir sınır çıkmıyor.");
@@ -285,15 +334,8 @@
     el("sinirYok").hidden = notlar.length === 0;
     el("sinirYok").innerHTML = notlar.join("<br>");
 
-    /* Gri bölge: kesit taraması ve üstündeki ölçü çizgisi */
-    const kesit = el("kesit");
-    kesit.hidden = !gri;
     let ozet;
     if (gri) {
-      kesit.style.transform = "translateX(" + sinirX(gri.bas) + "px)";
-      kesit.style.width = (sinirX(gri.son) - sinirX(gri.bas)) + "px";
-      kesit.classList.toggle("kapali", gri.adet === 0);
-      el("olcuSayi").textContent = gri.adet > 0 ? gri.adet + " numune" : "kapandı";
       ozet = gri.adet === 0 ? "Gri bölge kapandı: iki sınır aynı yerde."
         : gri.adet === 1 ? "Gri bölge 1 numune: " + gri.kodlar[0] + "."
         : "Gri bölge " + gri.adet + " numune: " + gri.kodlar[0] + " ile " + gri.kodlar[gri.adet - 1] + " arası.";
@@ -307,9 +349,9 @@
     /* Tutarsızlık dipnotu: yalnız kararlar açıkken ve tutarsız biri varsa */
     const tutarsiz = acik ? veri.katilimcilar.filter(k => !k.sinir.tutarli) : [];
     const dip = tutarsiz.map(k =>
-      k.ad + ": " + sira[k.sinir.gecmez].kod + " için geçmez, daha ağır " + sira[k.sinir.gecer].kod +
+      k.ad + ": " + sira[k.sinir.gecmez].kod + " için geçmez, " + (tekSeri ? "daha uzun " : "daha ağır ") + sira[k.sinir.gecer].kod +
       (k.cihaz ? " için geçer dediniz." : " için geçer demiş."));
-    if (acik && !u.tutarli) dip.unshift("Üretici: " + sira[u.gecmez].kod + " için geçmez, daha ağır " + sira[u.gecer].kod + " için geçer demiş.");
+    if (acik && !u.tutarli) dip.unshift("Üretici: " + sira[u.gecmez].kod + " için geçmez, " + (tekSeri ? "daha uzun " : "daha ağır ") + sira[u.gecer].kod + " için geçer demiş.");
     el("dipnot").hidden = dip.length === 0;
     el("dipnot").textContent = dip.join(" ") + (dip.length ? " Bu kararlardan tek bir sınır çıkmıyor." : "");
   }

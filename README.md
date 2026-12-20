@@ -57,8 +57,25 @@ Statik uygulama kayıtları aynı tarayıcıdaki sekmeler arasında paylaşır. 
 
 1. Girişte alıcı yolunu seçin. Örnek taleple üreticileri görüntüleyin, talebi gönderin ve teklif veren bir üreticiyle oturum açın. Üretici kodunu not edin.
 2. Alıcı olarak 12 karar verin. Aynı tarayıcıda üretici görünümünü açın, aynı kodu seçin ve değerlendirmeyi tamamlayın. Prova için alıcı ilk dört, üretici ilk altı numuneye geçer, diğerlerine geçmez diyebilir.
-3. Sonuçları açın. N-05 ve N-06 için ortak kararları verip kalite protokolünü yazdırın. Ticari akışta yalnız iki tarafın kararları sayılır. Sınırlar aynı kusur ve yüzey grubunda hesaplanır.
+3. Sonuçları açın. Üretici ve alıcı sınır çizgileri arasındaki gri bölgede N-05 (2,2 mm) ve N-06 (2,6 mm) kalır. Bu ikisi için ortak kararları verip kalite protokolünü yazdırın. Ticari akışta yalnız iki tarafın kararları sayılır. Numune seti tek seridir: A bölgesinde (görünen ön yüz) çizik, 0,5 mm'den 8,0 mm'ye uzunluk sırasıyla. Sınır ölçülen uzunluktan hesaplanır.
 4. Çevrimdışı sahne için `/ortak/gri-bolge.html?sahne` adresinde 1, 2 ve 3 tuşlarını kullanın. Bu bir örnek sunumdur. Aynı tarayıcının jüri provası varsa “Siz” satırı da görünür. İkinci tur hazır veridir. Statik karekod başka cihazdan oy toplamaz.
+
+### Bilinen hesaplama sorunları
+
+Giderilenler:
+
+- Önceki 12 numune üç kusur türü ve üç bölgeye dağılmıştı (9 grup, çoğunda tek numune). Ticari sonuçta gruplar "Tek numune, sınır yok" diyordu, protokol neredeyse boştu ve gri bölge görseli yalnız sahne kipinde kalmıştı. Set şimdi tek seridir (A bölgesinde çizik). Her tarafın sınırı en uzun geçer ile en kısa geçmez arasındadır. Sonuç ekranında iki sınır çizgisi ve gri bölge gerçek kararlardan çizilir. Protokolün referansları ve koşulları dolar.
+- Yatay eksen artık "kusur şiddeti" değil, ölçülen çizik uzunluğudur.
+- Ticari sonuç ekranındaki anlamsız "1 katılımcı" sayacı kaldırıldı.
+
+Kalanlar:
+
+- Sınır yalnız gözlenen uzunluklar arasındadır. Aradaki uzunluklar denenmedi; ara değer üretilmez.
+- Bir taraf tutarsızsa ya da kararsız kaldığı numune varsa o tarafın çizgisi çizilmez, gri bölge hesaplanmaz. Uzlaşma yine farklı kararlardan açılır.
+- Başka kusur türleri (çapak, leke) ve bölgeler henüz yok. Her biri kendi numuneleriyle ayrı seri olacak. Gruplama mantığı bunun için duruyor.
+- Numune fotoğrafları yer tutucu çizimdir.
+- Sahne kipindeki katılımcılar ve ikinci tur örnek veridir.
+- Kayıtlar yalnız bu tarayıcıdadır. Cihazlar arası tek yol, yerel ağdaki canlı jüri sunucusudur.
 
 ### İsteğe bağlı canlı jüri
 

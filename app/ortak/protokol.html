@@ -173,7 +173,8 @@
         (o.ortak.kosullar.length ? '; ' + o.ortak.kosullar.map(kosulAdi).map(kac).join(', ') : '') +
         ' (üretici ' + (ORTAK.kararKucuk[o.uretici] || 'karar yok') + ', alıcı ' + (ORTAK.kararKucuk[o.sayim.sonuc] || 'karar yok') + ')';
     }
-    return 'Üretici ' + ORTAK.kararKucuk[o.uretici] + ', alıcı ' + o.sayim[o.grup] + '/' + o.sayim.n + ' ' + ORTAK.kararKucuk[o.grup];
+    /* Ticari akışta alıcı tek taraftır; "1/1" sayımı yazılmaz */
+    return 'Üretici ' + ORTAK.kararKucuk[o.uretici] + ', alıcı ' + (sahne ? o.sayim[o.grup] + '/' + o.sayim.n + ' ' : '') + ORTAK.kararKucuk[o.grup];
   };
   const ref = o => {
     const n = o.n;
@@ -195,16 +196,21 @@
       : '<p class="bos-not">Bu grupta iki tarafın da aynı kararı verdiği numune yok.</p>') +
     '</div>';
 
-  /* Uzlaşılan kararlar şiddet sırasıyla çelişirse "ve daha hafifleri" denmez (yapay sınır yok) */
+  /* Uzlaşılan kararlar ölçü sırasıyla çelişirse "ve daha kısası" denmez (yapay sınır yok) */
+  const tekGrup = uzlasmadan && H.gruplar.length === 1 && typeof H.gruplar[0].ortak !== "string";
+  const os = tekGrup ? H.gruplar[0].ortak : null;
   el("referanslar").innerHTML = uzlasmadan
     ? (H.gecer.length
-      ? grup("gecer", "GEÇER", "Aynı kusur ve bölgedeki en büyük kabul ölçüsü.", H.gecer) +
-        grup("gecmez", "GEÇMEZ", "Aynı gruptaki en küçük ret ölçüsü. Ara değerler denenmedi.", H.gecmez)
+      ? (tekGrup
+        ? grup("gecer", "GEÇER", "En uzun ortak geçer " + kac(os.kabul.olcu) + " (" + os.kabul.kod + "); daha kısa örneklerle.", H.gecer) +
+          grup("gecmez", "GEÇMEZ", "En kısa ortak geçmez " + kac(os.ret.olcu) + " (" + os.ret.kod + "); daha uzun örneklerle. Aradaki uzunluklar denenmedi.", H.gecmez)
+        : grup("gecer", "GEÇER", "Aynı kusur ve bölgedeki en büyük kabul ölçüsü.", H.gecer) +
+          grup("gecmez", "GEÇMEZ", "Aynı gruptaki en küçük ret ölçüsü. Ara değerler denenmedi.", H.gecmez))
       : '<p class="bos-not">Sınır belirlemek için tutarlı kabul ve ret ölçüleri yok.</p>')
     : H.sinirYok
       ? '<p class="bos-not">Bu turun kararlarından taraflardan biri için tek bir sınır çıkmadığından referans görsel seçilmedi.</p>'
-      : grup("gecer", "GEÇER sınırı", "Bu görseller ve daha hafifleri kabul edilir.", H.gecer) +
-        grup("gecmez", "GEÇMEZ sınırı", "Bu görseller ve daha ağırları reddedilir.", H.gecmez);
+      : grup("gecer", "GEÇER sınırı", "Bu uzunluklar ve daha kısası kabul edilir.", H.gecer) +
+        grup("gecmez", "GEÇMEZ sınırı", "Bu uzunluklar ve daha uzunu reddedilir.", H.gecmez);
 
   /* 2. Koşullar: metin taraflarca yazılır ya da uzlaşma kararından üretilir;
    * atıflar hesaplanır (R: referans, U: açık uyuşmazlık) */
@@ -249,12 +255,12 @@
   /* Tutarsız katılımcılar: kural gereği ayrı sınır çizilmedi */
   const tutarsizMetin = [];
   if (H.ureticiTutarsiz) {
-    tutarsizMetin.push("Üreticinin ilk değerlendirmedeki kararları şiddet sırasına göre tutarlı değil; bu kararlardan tek bir sınır çıkmıyor, üretici için sınır çizilmedi.");
+    tutarsizMetin.push("Üreticinin ilk değerlendirmedeki kararları çizik uzunluğu sırasına göre tutarlı değil; bu kararlardan tek bir sınır çıkmıyor, üretici için sınır çizilmedi.");
   }
   if (H.tutarsizlar.length) {
-    const turMetni = turlar => turlar.length === 2 ? "iki turda da" : turlar[0] + ". turda";
+    const turMetni = turlar => turlar.length === 2 ? "iki turda da" : !sahne ? "ilk değerlendirmede" : turlar[0] + ". turda";
     tutarsizMetin.push(H.tutarsizlar.map(k =>
-      k.ad + " kararları " + turMetni(k.turlar) + " şiddet sırasına göre tutarlı değil; bu kararlardan tek bir sınır çıkmıyor.").join(" ") +
+      k.ad + " kararları " + turMetni(k.turlar) + " çizik uzunluğu sırasına göre tutarlı değil; bu kararlardan tek bir sınır çıkmıyor.").join(" ") +
       (sahne ? " Çoğunluk hesabında sayıldı, ayrı sınır çizilmedi." : ""));
   }
   if (tutarsizMetin.length) {

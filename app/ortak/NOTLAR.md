@@ -8,6 +8,20 @@ Chrome’da girişten protokole iki rol, 390 px mobil görünüm, 1440 px masaü
 
 Final provasında dış ağ kaynakları engelliyken 1366×768 ve 1920×1080 sahne, iki rolde yenileme, teslimat kaydı ve sonraki oturum uyarısı kontrol edildi. Ticari Rev. A oturum tarihini kullanır ve imza bekler. Kayıt yazılamazsa değerlendirme ilerlemez, uzlaşma kararı geri alınır ve teslimat seçimi korunur. Eski teslimat sekmesi değişen talebe kayıt yazamaz. Canlı karekod ekran görüntüsünden çözüldü.
 
+# Tek seri: A bölgesinde çizik
+
+Numune seti tek kusur türü ve tek bölgeden oluşur: "Parlak siyah ABS kapak, Ø64 mm" parçasının A bölgesinde (görünen ön yüz) çizik. 12 numune ölçülen uzunluğa göre N-01…N-12 dizilir: 0,5 · 1,0 · 1,4 · 1,8 · 2,2 · 2,6 · 3,0 · 3,5 · 4,2 · 5,0 · 6,2 · 8,0 mm. Aralık, anlaşmazlığın beklendiği 1,5…3,5 mm çevresinde sıktır.
+
+Neden: önceki set üç tür ve üç bölgeye dağılmıştı. Gruplar tek numunede kalıyor, sınır çıkmıyordu. Tek tür ve tek bölgede sınır ölçülebilir ve savunulabilir olur: bir tarafın sınırı geçer dediği en uzun çizik ile geçmez dediği en kısa çizik arasındadır. Tutarsız ya da kararsız taraf için sınır çizilmez. Ara değer üretilmez.
+
+Başka kusur türleri (çapak, leke) ve bölgeler ileride ayrı seri olur, her biri kendi numuneleriyle. Tür × bölge gruplaması (`ORTAK.numuneGruplari`, `kusurGruplari`, `grupSiniri`) bunun için korunur. Birden çok grup olursa sonuç ekranı çizgi yerine grup listesine döner.
+
+- Ticari sonuç (`gri-bolge.html`): `ORTAK.ticariSinirlar` iki tarafın sınırını ve gri bölgeyi verir. Taraf başına tek cümle matrisin altında. Katılımcı sayacı ticari akışta gizli.
+- Protokol: ortak sınır `ORTAK.ortakSinir` ile. Açık kalan numune yalnız iki sınır arasındaysa sınırı bozmaz. Referanslar sınır çifti ve aynı yöndeki en çok iki komşudur. Rev. A iki tarafın sınırını ölçüyle yazar.
+- Uzlaşmadaki "yalnız C bölgesinde" koşulu kaldırıldı; seri tek bölgedir.
+- Sahne kipinin örnek kararları aynı uzunluklara göre yazıldı: 2. durumda gri bölge N-05…N-08, 3. durumda N-06. K6 tutarsız. Jüri seti değişmedi (N-02, N-04, N-05, N-07, N-09, N-11); `canli/sunucu.py` ile aynı olduğu test edilir.
+- Yer tutucu çizimde çizik boyu ölçüyle orantılıdır.
+
 Aşağıdaki bölümler önceki geliştirme aşamalarının kayıtlarıdır.
 
 # Portal ekranları: giriş, talep, alıcı listesi, üretici gelen kutusu

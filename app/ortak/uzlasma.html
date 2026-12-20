@@ -96,7 +96,9 @@
   const kararlar = {};
   if (eski) kume.forEach(k => { if (eski.kararlar[k]) kararlar[k] = eski.kararlar[k]; });
 
-  el("altBaslik").textContent = "Kusurlar kendi türü ve bölgesi içinde değerlendirilir. " +
+  el("altBaslik").textContent = (gruplar.length === 1
+      ? "Bütün numuneler " + gruplar[0].numuneler[0].bolge + " bölgesinde " + ORTAK.turAdi[gruplar[0].numuneler[0].tur] + "; sınır ölçüyle belirlenir. "
+      : "Kusurlar kendi türü ve bölgesi içinde değerlendirilir. ") +
     "Farklı karar verilen veya kararsız kalınan " + kume.length + " numuneyi birlikte görüşün.";
 
   function ozetle() {

@@ -1,9 +1,10 @@
 import json
+import re
 import threading
 import unittest
 from http.client import HTTPConnection
 
-from canli.sunucu import SET, Sunucu
+from canli.sunucu import ORTAK, SET, Sunucu
 
 
 class CanliTest(unittest.TestCase):
@@ -78,3 +79,11 @@ class CanliTest(unittest.TestCase):
         self.assertEqual(sonuc['yol'], s.katil)
         self.assertEqual((sonuc['adet'], sonuc['biten']), (6, 6))
         self.assertEqual(sonuc['sayim'], {kod: [2, 2, 2] for kod in SET})
+
+    def test_set_juri_setiyle_ayni(self):
+        # YENİ: sunucudaki altı kod veri.js içindeki juriSeti ile aynı ve tek serideki numunelerden
+        veri = (ORTAK / 'veri.js').read_text(encoding='utf-8')
+        juri = re.search(r"juriSeti: \[([^\]]*)\]", veri).group(1)
+        self.assertEqual(tuple(re.findall(r"'(N-\d\d)'", juri)), SET)
+        for kod in SET:
+            self.assertRegex(veri, r"kod: '%s', tur: 'cizik', bolge: 'A'" % kod)

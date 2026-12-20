@@ -40,27 +40,35 @@ const VERI = {
     yuzey: 'Yüksek parlak'
   },
 
-  /* logo: true olan numunede yer tutucu, ön yüzdeki kabartma logoyu da çizer. */
+  /* Tek seri: bütün numuneler aynı kusur türü (çizik) ve aynı bölge (A, görünen ön yüz).
+   * Sıra ölçülen çizik uzunluğudur; siddet bu sıranın numarasıdır (1 en kısa).
+   * Uzunluklar olası anlaşmazlık aralığında (yaklaşık 1,5…3,5 mm) sıklaşır.
+   * Başka kusur türleri ve bölgeler ileride kendi numuneleriyle ayrı seri olur;
+   * gruplama mantığı (ORTAK.numuneGruplari) bunun için duruyor.
+   * logo: true olan numunede yer tutucu, ön yüzdeki kabartma logoyu da çizer. */
   numuneler: [
-    { kod: 'N-01', tur: 'cizik', bolge: 'C', siddet: 1,  olcu: '1,2 mm',  aciklama: 'İç yüzde kısa, sığ çizik' },
-    { kod: 'N-02', tur: 'leke',  bolge: 'C', siddet: 2,  olcu: 'Ø1,5 mm', aciklama: 'İç yüzde küçük mat leke' },
-    { kod: 'N-03', tur: 'cizik', bolge: 'B', siddet: 3,  olcu: '2,0 mm',  aciklama: 'Yan yüzde ince, düz çizik' },
-    { kod: 'N-04', tur: 'capak', bolge: 'C', siddet: 4,  olcu: '0,3 mm',  aciklama: 'İç yüzde ayrım çizgisinde ince çapak' },
-    { kod: 'N-05', tur: 'cizik', bolge: 'A', siddet: 5,  olcu: '2,5 mm',  aciklama: 'Ön yüzde, logodan uzak kenar yakınında çizik' },
-    { kod: 'N-06', tur: 'leke',  bolge: 'B', siddet: 6,  olcu: 'Ø3,0 mm', aciklama: 'Yan yüzde parlaklığı kesen mat leke' },
-    { kod: 'N-07', tur: 'capak', bolge: 'B', siddet: 7,  olcu: '0,6 mm',  aciklama: 'Yan yüzde ayrım çizgisi boyunca çapak' },
-    { kod: 'N-08', tur: 'cizik', bolge: 'C', siddet: 8,  olcu: '4,0 mm',  aciklama: 'İç yüzde uzun, belirgin çizik' },
-    { kod: 'N-09', tur: 'leke',  bolge: 'A', siddet: 9,  olcu: 'Ø4,5 mm', aciklama: 'Ön yüzde bulanık mat leke' },
-    { kod: 'N-10', tur: 'cizik', bolge: 'A', siddet: 10, olcu: '6,0 mm',  aciklama: 'Ön yüzde logo çevresinde derin çizik', logo: true },
-    { kod: 'N-11', tur: 'capak', bolge: 'A', siddet: 11, olcu: '1,0 mm',  aciklama: 'Ön yüz kenarında elle hissedilen çapak' },
-    { kod: 'N-12', tur: 'leke',  bolge: 'A', siddet: 12, olcu: 'Ø8,0 mm', aciklama: 'Ön yüzün ortasında geniş mat leke' }
+    { kod: 'N-01', tur: 'cizik', bolge: 'A', siddet: 1,  olcu: '0,5 mm', aciklama: 'Kenara yakın, saç teli inceliğinde kısa çizik' },
+    { kod: 'N-02', tur: 'cizik', bolge: 'A', siddet: 2,  olcu: '1,0 mm', aciklama: 'Logodan uzakta, ince ve sığ çizik' },
+    { kod: 'N-03', tur: 'cizik', bolge: 'A', siddet: 3,  olcu: '1,4 mm', aciklama: 'Alt kenar yakınında ince çizik' },
+    { kod: 'N-04', tur: 'cizik', bolge: 'A', siddet: 4,  olcu: '1,8 mm', aciklama: 'Ortada, yalnız yan ışıkta görünen çizik' },
+    { kod: 'N-05', tur: 'cizik', bolge: 'A', siddet: 5,  olcu: '2,2 mm', aciklama: 'Logodan uzakta, kenar yakınında çizik' },
+    { kod: 'N-06', tur: 'cizik', bolge: 'A', siddet: 6,  olcu: '2,6 mm', aciklama: 'Ön yüzün ortasında düz çizik' },
+    { kod: 'N-07', tur: 'cizik', bolge: 'A', siddet: 7,  olcu: '3,0 mm', aciklama: 'Üst kenara yakın, hafif kıvrık çizik' },
+    { kod: 'N-08', tur: 'cizik', bolge: 'A', siddet: 8,  olcu: '3,5 mm', aciklama: 'Logo çevresinde ince çizik', logo: true },
+    { kod: 'N-09', tur: 'cizik', bolge: 'A', siddet: 9,  olcu: '4,2 mm', aciklama: 'Ortada, ışıkta belirgin uzun çizik' },
+    { kod: 'N-10', tur: 'cizik', bolge: 'A', siddet: 10, olcu: '5,0 mm', aciklama: 'Logo çevresinde belirgin çizik', logo: true },
+    { kod: 'N-11', tur: 'cizik', bolge: 'A', siddet: 11, olcu: '6,2 mm', aciklama: 'Kenardan ortaya uzanan derin çizik' },
+    { kod: 'N-12', tur: 'cizik', bolge: 'A', siddet: 12, olcu: '8,0 mm', aciklama: 'Ön yüzü boydan geçen derin çizik' }
   ],
 
-  /* İlk tur. Üretici N-01…N-08 geçer, sonrası geçmez (tutarlı). */
+  /* Aşağıdakiler yalnız sahne kipinin (?sahne) örnek verisidir; ticari akışta
+   * yalnız gerçek alıcı ile gerçek üreticinin kararları sayılır.
+   * İlk tur. Üretici 3,5 mm'ye kadar (N-01…N-08) geçer, sonrası geçmez (tutarlı). */
   uretici: kararlariAc('gggg gggg xxxx'),
 
-  /* Alıcı tarafı, 8 katılımcı. Çoğunluk N-01…N-04 geçer, N-05…N-07 bölünmüş,
-   * sonrası geçmez. K6 tutarsız: N-03'e geçmez deyip daha ağır N-04, N-06, N-10'a geçer demiş. */
+  /* Alıcı tarafı, 8 katılımcı. Çoğunluk 1,8 mm'ye kadar (N-01…N-04) geçer,
+   * 2,2…3,0 mm (N-05…N-07) bölünmüş, 3,5 mm ve üstü geçmez. Gri bölge N-05…N-08.
+   * K6 tutarsız: 1,4 mm'ye (N-03) geçmez deyip daha uzun N-04, N-06 ve 5,0 mm'lik N-10'a geçer demiş. */
   katilimcilar: [
     { ad: 'K1', kararlar: kararlariAc('gggg ggkx xxxx') },
     { ad: 'K2', kararlar: kararlariAc('gggg gggx xxxx') },
@@ -69,11 +77,11 @@ const VERI = {
     { ad: 'K5', kararlar: kararlariAc('gggk xxxx xxxx') },
     { ad: 'K6', kararlar: kararlariAc('ggxg kgxk xgxx') },
     { ad: 'K7', kararlar: kararlariAc('gggg xxxx xxxx') },
-    { ad: 'K8', kararlar: kararlariAc('gkgg kkkx xxxx') }
+    { ad: 'K8', kararlar: kararlariAc('gggg kkkx xxxx') }
   ],
 
-  /* İkinci tur (uzlaşma sonrası). Alıcı çoğunluğu N-05'e kadar, üretici N-06'ya
-   * kadar geçer. Gri bölgede yalnız N-06 kalır; kapanmaz. K6 hâlâ tutarsız (N-10). */
+  /* İkinci tur (örnek; uzlaşma sonrası). Alıcı çoğunluğu 2,2 mm'ye (N-05), üretici
+   * 2,6 mm'ye (N-06) kadar geçer. Gri bölgede yalnız N-06 kalır; kapanmaz. K6 hâlâ tutarsız (N-10). */
   ikinciTur: {
     uretici: kararlariAc('gggg ggxx xxxx'),
     katilimcilar: [
@@ -88,7 +96,8 @@ const VERI = {
     ]
   },
 
-  /* Jüri telefonda bu altı numuneyi görür. */
+  /* Jüri telefonda bu altı numuneyi görür: kısadan uzuna 1,0 / 1,8 / 2,2 / 3,0 / 4,2 / 6,2 mm.
+   * canli/sunucu.py içindeki SET bununla aynı olmalı (testler/test_canli.py denetler). */
   juriSeti: ['N-02', 'N-04', 'N-05', 'N-07', 'N-09', 'N-11'],
 
   /* Protokolün elle yazılan kısmı. Referans görseller, açık uyuşmazlıklar,
@@ -110,14 +119,11 @@ const VERI = {
      * (uzlasma.html) bir numuneye bundan farklı ortak karar verilirse bu madde
      * protokolden düşer; yerine ortak karardan üretilen madde gelir. */
     kosullar: [
-      { metin: "C bölgesinde 3 mm'ye kadar çizik geçer; daha uzunu geçmez.", dayanak: ['N-01', 'N-08'], karar: { 'N-01': 'gecer', 'N-08': 'gecmez' } },
-      { metin: "B bölgesinde 2 mm'ye kadar tek, ince çizik geçer.", dayanak: ['N-03'], karar: { 'N-03': 'gecer' } },
-      { metin: 'A bölgesinde logo çevresi 10 mm içinde hiçbir çizik geçmez.', dayanak: ['N-10'], karar: { 'N-10': 'gecmez' } },
-      { metin: "A bölgesinde logodan 10 mm'den uzakta 2,5 mm'ye kadar tek çizik geçer.", dayanak: ['N-05'], karar: { 'N-05': 'gecer' } },
-      { metin: "B ve C bölgelerinde 0,3 mm yüksekliğe kadar çapak geçer; daha yükseği geçmez. A bölgesinde çapak geçmez.", dayanak: ['N-04', 'N-07', 'N-11'], karar: { 'N-04': 'gecer', 'N-07': 'gecmez', 'N-11': 'gecmez' } },
-      { metin: "C bölgesinde Ø2 mm'ye kadar mat leke geçer. A bölgesinde mat leke geçmez.", dayanak: ['N-02', 'N-09', 'N-12'], karar: { 'N-02': 'gecer', 'N-09': 'gecmez', 'N-12': 'gecmez' } },
-      { metin: 'B bölgesinde mat leke için sınır açık; karar verilene kadar bu parçalar ayrı kutuda bekletilir ve sevk edilmez.', dayanak: ['N-06'], karar: { 'N-06': 'acik' } },
-      { metin: 'Aynı parçada birden fazla kusur varsa en ağır olanı esas alınır.', dayanak: [], karar: {} }
+      { metin: "A bölgesinde 2,2 mm'ye kadar tek çizik geçer.", dayanak: ['N-05'], karar: { 'N-05': 'gecer' } },
+      { metin: 'A bölgesinde 3,0 mm ve daha uzun çizik geçmez.', dayanak: ['N-07'], karar: { 'N-07': 'gecmez' } },
+      { metin: '2,6 mm çizik için sınır açık; karar verilene kadar bu parçalar ayrı kutuda bekletilir ve sevk edilmez.', dayanak: ['N-06'], karar: { 'N-06': 'acik' } },
+      { metin: 'Logo çevresi 10 mm içinde hiçbir çizik geçmez.', dayanak: ['N-08'], karar: { 'N-08': 'gecmez' } },
+      { metin: 'Ölçü, çiziğin görünen uzunluğudur. Bu protokol yalnız A bölgesindeki çiziği kapsar; başka kusur türü ya da bölge ayrı numune serisiyle değerlendirilir.', dayanak: [], karar: {} }
     ],
     degerlendirme: [
       { ad: 'Bakış mesafesi', deger: '50 cm' },
@@ -230,6 +236,12 @@ const ORTAK = {
     if (alt.deger >= ust.deger) return 'Kararlar tutarsız';
     return { kabul: alt.n, ret: ust.n };
   },
+  /* Ölçünün sayısı ("2,2 mm" → 2.2, "Ø3,0 mm" → 3). Okunamazsa NaN. */
+  olcuDegeri(n) {
+    const m = /(\d+(?:[,.]\d+)?)/.exec(n.olcu || '');
+    return m ? Number(m[1].replace(',', '.')) : NaN;
+  },
+  /* Grup içinde numuneler ölçüye göre küçükten büyüğe dizilir (eşitlikte siddet). */
   numuneGruplari(sira) {
     const gruplar = new Map();
     sira.forEach(n => {
@@ -237,6 +249,8 @@ const ORTAK = {
       if (!gruplar.has(ad)) gruplar.set(ad, { ad, numuneler: [] });
       gruplar.get(ad).numuneler.push(n);
     });
+    const v = n => { const d = this.olcuDegeri(n); return Number.isFinite(d) ? d : Infinity; };
+    gruplar.forEach(g => g.numuneler.sort((a, b) => v(a) - v(b) || a.siddet - b.siddet));
     return [...gruplar.values()];
   },
   kusurGruplari(t, ortak) {
@@ -247,9 +261,69 @@ const ORTAK = {
       const hesap = kararlar => this.grupSiniri(g.numuneler, kararlar);
       g.uretici = hesap(u);
       g.alici = hesap(a);
-      if (ortak) g.ortak = hesap(ortak);
+      if (ortak) g.ortak = this.ortakSinir(g.numuneler, ortak);
       return g;
     });
+  },
+  /* Ortak kararlardan (uzlaşma sonrası) sınır. Açık kalan numune yalnız en büyük
+   * ortak kabul ile en küçük ortak ret arasındaysa sınırı bozmaz; orada açık kalır.
+   * Açık numune bu aralığın dışında kalırsa sınır yazılmaz. */
+  ortakSinir(grup, kararlar) {
+    const verilen = grup.filter(n => kararlar[n.kod] === 'gecer' || kararlar[n.kod] === 'gecmez');
+    const s = this.grupSiniri(verilen, kararlar);
+    if (typeof s === 'string' || verilen.length === grup.length) return s;
+    const alt = this.olcuDegeri(s.kabul), ust = this.olcuDegeri(s.ret);
+    const disarida = grup.filter(n => verilen.indexOf(n) < 0)
+      .some(n => !(this.olcuDegeri(n) > alt && this.olcuDegeri(n) < ust));
+    return disarida ? 'Karar açık' : s;
+  },
+
+  /* Ticari sonuç ekranı ve protokol için: tek kusur grubu varsa iki tarafın sınırı
+   * ve gri bölge. Sınırı grupSiniri verir (en büyük kabul / en küçük ret);
+   * çizgi bu iki numunenin arasına konur. Sınır çıkmayan taraf için çizgi yok,
+   * nedeni düz cümleyle döner. Birden çok grup varsa tekGrup: false. */
+  ticariSinirlar(t) {
+    if (!t || !t.ureticiGercek) return null;
+    const gruplar = this.kusurGruplari(t);
+    if (gruplar.length !== 1) return { tekGrup: false, gruplar };
+    const g = gruplar[0];
+    const sira = g.numuneler;
+    const u = Object.fromEntries(t.sira.map((n, i) => [n.kod, t.ureticiDizi[i]]));
+    const taraf = (sonuc, kararlar) => {
+      if (typeof sonuc !== 'string') return { cizgi: true, sinir: sira.indexOf(sonuc.ret), kabul: sonuc.kabul, ret: sonuc.ret };
+      const o = { cizgi: false, neden: sonuc };
+      const s = this.sinirBul(sira.map(n => kararlar[n.kod] || null));
+      if (!s.tutarli) return Object.assign(o, { neden: 'tutarsiz', gecmez: sira[s.gecmez], gecer: sira[s.gecer] });
+      const kararsiz = sira.filter(n => kararlar[n.kod] === 'kararsiz');
+      if (kararsiz.length) return Object.assign(o, { neden: 'kararsiz', numuneler: kararsiz });
+      if (sira.some(n => !this.gecerliKarar(kararlar[n.kod]))) return Object.assign(o, { neden: 'eksik' });
+      if (sira.every(n => kararlar[n.kod] === 'gecer')) return Object.assign(o, { neden: 'hepsiGecer' });
+      if (sira.every(n => kararlar[n.kod] === 'gecmez')) return Object.assign(o, { neden: 'hepsiGecmez' });
+      return o;
+    };
+    const uretici = taraf(g.uretici, u);
+    const alici = taraf(g.alici, t.katilimcilar[0].kararlar);
+    let gri = null;
+    if (uretici.cizgi && alici.cizgi) {
+      const bas = Math.min(uretici.sinir, alici.sinir), son = Math.max(uretici.sinir, alici.sinir);
+      gri = { bas, son, adet: son - bas, kodlar: sira.slice(bas, son).map(n => n.kod) };
+    }
+    return { tekGrup: true, grup: g, sira, uretici, alici, gri };
+  },
+  /* Bir tarafın sınırı için tek cümle. ad: "Alıcı" ya da "Üretici". */
+  sinirCumlesi(ad, s) {
+    const nm = n => n.kod + ' (' + n.olcu + ')';
+    if (s.cizgi) return ad + ': ' + s.kabul.olcu + ' (' + s.kabul.kod + ') geçer, ' + s.ret.olcu + ' (' + s.ret.kod + ') geçmez.';
+    const cizgiYok = ' Bu kararlardan tek bir sınır çıkmıyor; çizgi çizilmedi.';
+    switch (s.neden) {
+      case 'tutarsiz': return ad + ': ' + nm(s.gecmez) + ' için geçmez, ' + (s.gecer.tur === 'cizik' ? 'daha uzun ' : 'daha büyük ') +
+        nm(s.gecer) + ' için geçer.' + cizgiYok;
+      case 'kararsiz': return ad + ': ' + s.numuneler.map(nm).join(', ') + ' için kararsız. Kararsız kalınan numune varken sınır çizilmez.';
+      case 'hepsiGecer': return ad + ': numunelerin hepsine geçer. Geçmez denen numune olmadığından sınır çıkmıyor.';
+      case 'hepsiGecmez': return ad + ': numunelerin hepsine geçmez. Geçer denen numune olmadığından sınır çıkmıyor.';
+      case 'eksik': return ad + ': kararlar eksik; sınır çizilmedi.';
+      default: return ad + ': ' + s.neden + '.' + cizgiYok;
+    }
   },
   sinirMetni(s) {
     return typeof s === 'string' ? s : s.kabul.olcu + ' geçer / ' + s.ret.olcu + ' geçmez';
@@ -420,9 +494,16 @@ const ORTAK = {
     const indeksler = k => uzlasilan.map((v, i) => (v === k ? i : -1)).filter(i => i >= 0);
     const kararlar = Object.fromEntries(t.sira.map((n,i) => [n.kod, uzlasilan[i]]));
     sonuc.gruplar = this.kusurGruplari(t, kararlar);
-    const sinirlar = sonuc.gruplar.map(g => g.ortak).filter(s => typeof s !== 'string');
-    sonuc.gecer = sinirlar.map(s => t.sira.indexOf(s.kabul));
-    sonuc.gecmez = sinirlar.map(s => t.sira.indexOf(s.ret));
+    /* Referans: her grupta en büyük ortak kabul ve en küçük ortak ret; yanlarına
+     * aynı yönde ortak karar verilmiş en çok iki komşu (sınırdan uzaklaşarak). */
+    sonuc.gecer = []; sonuc.gecmez = [];
+    sonuc.gruplar.filter(g => typeof g.ortak !== 'string').forEach(g => {
+      const ns = g.numuneler;
+      const kabul = ns.filter(n => kararlar[n.kod] === 'gecer');
+      const ret = ns.filter(n => kararlar[n.kod] === 'gecmez');
+      kabul.slice(-3).forEach(n => sonuc.gecer.push(t.sira.indexOf(n)));
+      ret.slice(0, 3).forEach(n => sonuc.gecmez.push(t.sira.indexOf(n)));
+    });
     sonuc.acik = indeksler('acik');
 
     const refNo = {}, uNo = {};
@@ -436,12 +517,32 @@ const ORTAK = {
     sonuc.acik = sonuc.acik.map((i, j) => { const o = kart(i, 'acik'); o.no = 'U' + (j + 1); uNo[o.n.kod] = o.no; return o; });
 
     // Örnek protokoldeki sabit eşikler ticari kararlara taşınmaz.
-    const liste = sonuc.gruplar.map(g => ({
-      metin: g.ad + ' bölgesi · ' + this.sinirMetni(g.ortak) +
-        (typeof g.ortak === 'string' ? ' · ' + g.numuneler.map(n =>
-          n.olcu + ' ' + (this.kararKucuk[kararlar[n.kod]] || 'açık')).join(', ') : ''),
-      dayanak: g.numuneler.map(n => n.kod)
-    }));
+    const liste = sonuc.gruplar.map(g => {
+      const s = g.ortak;
+      if (typeof s === 'string') return {
+        metin: g.ad + ' bölgesi · ' + this.sinirMetni(s) + ' · ' + g.numuneler.map(n =>
+          n.olcu + ' ' + (this.kararKucuk[kararlar[n.kod]] || 'açık')).join(', '),
+        dayanak: g.numuneler.map(n => n.kod)
+      };
+      /* Gözlenen en büyük ortak kabul ve en küçük ortak ret; ara ölçüler denenmedi */
+      const n0 = g.numuneler[0];
+      const acik = g.numuneler.filter(n => kararlar[n.kod] !== 'gecer' && kararlar[n.kod] !== 'gecmez');
+      return {
+        metin: n0.bolge + ' bölgesinde (' + this.bolgeAdi[n0.bolge] + ') ' + s.kabul.olcu + "'ye kadar " +
+          this.turAdi[n0.tur] + ' geçer; ' + s.ret.olcu + ' ve daha ' + (n0.tur === 'cizik' ? 'uzunu' : 'büyüğü') + ' geçmez. ' +
+          (acik.length ? 'Arada açık kalan: ' + acik.map(n => n.olcu).join(', ') + '.'
+            : s.kabul.olcu + ' ile ' + s.ret.olcu + ' arası denenmedi.'),
+        /* Dayanak: bu grubun referansları (sınır çifti ve komşuları) ve açık kalanlar */
+        dayanak: g.numuneler.filter(n => refNo[n.kod] || acik.indexOf(n) >= 0).map(n => n.kod)
+      };
+    });
+    if (sonuc.gruplar.length === 1) {
+      const n0 = sonuc.gruplar[0].numuneler[0];
+      const ek = { cizik: ['çiziğin görünen uzunluğudur', 'çiziği'], capak: ['çapağın yüksekliğidir', 'çapağı'],
+        leke: ['lekenin görünen çapıdır', 'lekeyi'] }[n0.tur] || ['kusurun görünen ölçüsüdür', 'kusuru'];
+      liste.push({ metin: 'Ölçü, ' + ek[0] + '. Bu protokol yalnız ' + n0.bolge + ' bölgesindeki ' + ek[1] +
+        ' kapsar; başka kusur türü ya da bölge ayrı numune serisiyle değerlendirilir.', dayanak: [] });
+    }
     kume.forEach(kod => {
       const o = ortak(kod);
       if (o.kosullar && o.kosullar.length)
@@ -461,7 +562,7 @@ const ORTAK = {
     const tarih = oturum && oturum.uretici === AKIS.oturumUreticisi() &&
       typeof oturum.tarih === 'string' ? oturum.tarih : '—';
     sonuc.revizyonlar = [
-      { rev: ilk.rev, tarih, onay: 'İmza bekliyor', aciklama: 'İlk değerlendirme, ' + sonuc.gruplar.length + ' kusur ve bölge grubu, ' + kume.length + ' uyuşmazlık.' },
+      { rev: ilk.rev, tarih, onay: 'İmza bekliyor', aciklama: this.ilkRevizyonMetni(t, kume, sonuc.gruplar) },
       { rev: String.fromCharCode(ilk.rev.charCodeAt(0) + 1), tarih: uz.tarih, onay: 'İmza bekliyor', aciklama: AKIS.uzlasmaOzeti(uz) }
     ];
     if (!Object.keys(uz.kararlar).length) sonuc.revizyonlar.pop();
@@ -469,9 +570,21 @@ const ORTAK = {
     sonuc.revizyon = son.rev;
     sonuc.tarih = son.tarih;
     sonuc.sonrakiRev = String.fromCharCode(son.rev.charCodeAt(0) + 1);
-    sonuc.tutarsizlar = [];
-    sonuc.ureticiTutarsiz = null;
+    /* Tek grupta tarafların kendi kararları uzunluk sırasıyla çelişiyorsa belgede söylenir */
+    const ts = this.ticariSinirlar(t);
+    sonuc.tutarsizlar = ts && ts.tekGrup && ts.alici.neden === 'tutarsiz' ? [{ ad: 'Alıcı', turlar: [1] }] : [];
+    sonuc.ureticiTutarsiz = ts && ts.tekGrup && ts.uretici.neden === 'tutarsiz' ? { tur: 1, gercek: true } : null;
     return sonuc;
+  },
+
+  /* Rev. A açıklaması: tek grupta iki tarafın sınırı ölçüyle, yoksa grup ve uyuşmazlık sayısı. */
+  ilkRevizyonMetni(t, kume, gruplar) {
+    const ts = this.ticariSinirlar(t);
+    const sayi = kume.length + ' uyuşmazlık' + (kume.length ? ' (' + kume.join(', ') + ')' : '') + '.';
+    if (!ts || !ts.tekGrup) return 'İlk değerlendirme, ' + gruplar.length + ' kusur ve bölge grubu, ' + sayi;
+    const taraf = (ad, s) => s.cizgi ? ad + ' ' + s.kabul.olcu + "'ye kadar geçer dedi"
+      : ad + ' kararlarından tek sınır çıkmadı';
+    return 'İlk değerlendirme. ' + taraf('Alıcı', ts.alici) + '; ' + taraf('üretici', ts.uretici) + '; ' + sayi;
   },
 
   /* ---------------- Görsel ---------------- */
@@ -540,10 +653,13 @@ const ORTAK = {
     }
 
     if (n.tur === 'cizik') {
-      const adet = s >= 11 ? 2 : 1;
-      for (let i = 0; i < adet; i++) {
-        const aci = (i === 0 ? -30 + r() * 16 : 34 + r() * 12) * Math.PI / 180;
-        const L = 46 + s * 20;
+      /* Çizik boyu ölçüyle orantılı: 1 mm ≈ 30 birim (0,5 mm → 35, 8 mm → 260).
+       * Uzun çizik dik açıyla döner; yatay izi 90…310 içinde kalsın diye. */
+      const mm = this.olcuDegeri(n);
+      const L = Number.isFinite(mm) ? 20 + mm * 30 : 46 + s * 20;
+      for (let i = 0; i < 1; i++) {
+        let aci = (-30 + r() * 16) * Math.PI / 180;
+        if (L * Math.cos(aci) > 200) aci = -Math.acos(200 / L);
         const cx = 200 + (r() - 0.5) * 30;
         const cy = n.logo ? 168 + (r() - 0.5) * 16 : 212 + (r() - 0.5) * 40;
         const dx = Math.cos(aci) * L / 2;
@@ -1345,9 +1461,9 @@ const AKIS = {
   },
 
   /* Ortak karara eklenebilecek koşullar; yalnız GEÇER kararına eklenir.
-   * uygun: numuneye anlamlı olup olmadığı (C bölgesindeki numuneye "yalnız C" önerilmez). */
+   * uygun: numuneye anlamlı olup olmadığı. Eski "yalnız C bölgesinde" koşulu kaldırıldı:
+   * seri tek bölgedir (A); başka bölge kendi numuneleriyle ayrı seri olur. */
   kosullar: [
-    { id: 'yalniz-c', ad: 'yalnız C bölgesinde', uygun: n => n.bolge !== 'C' },
     { id: 'logo-haric', ad: 'logo çevresi hariç', uygun: n => n.bolge === 'A' },
     { id: 'en-fazla-2', ad: 'en fazla 2 adet', uygun: () => true },
     { id: 'tek-kusur', ad: 'tek kusur varsa', uygun: () => true }
@@ -1358,7 +1474,7 @@ const AKIS = {
     const k = kosullar || [];
     const tur = ORTAK.turAdi[n.tur];
     if (karar === 'gecer') {
-      const yer = k.indexOf('yalniz-c') >= 0 ? 'Yalnız C bölgesinde' : n.bolge + ' bölgesinde';
+      const yer = n.bolge + ' bölgesinde';
       const ek = [];
       if (k.indexOf('logo-haric') >= 0) ek.push('logo çevresi 10 mm içi hariç');
       if (k.indexOf('en-fazla-2') >= 0) ek.push('parça başına en fazla 2 adet');

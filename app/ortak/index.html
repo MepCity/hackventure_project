@@ -45,7 +45,7 @@
   </div>
 
   <figure class="giris-gorsel" id="girisGorsel">
-    <figcaption><b id="girisKod"></b><span>geçer mi, geçmez mi?</span></figcaption>
+    <figcaption><b id="girisKod"></b><span id="girisSoru">geçer mi, geçmez mi?</span></figcaption>
   </figure>
 </main>
 
@@ -61,6 +61,7 @@
   const n = ORTAK.numune(kod);
   el("girisGorsel").insertAdjacentHTML("afterbegin", ORTAK.gorselHTML(n, { kor: true }));
   el("girisKod").textContent = n.kod;
+  el("girisSoru").textContent = n.olcu + " " + ORTAK.turAdi[n.tur] + ", " + n.bolge + " bölgesi: geçer mi, geçmez mi?";
 
   /* Kayıt varsa: sıradaki adım ve ne yapılacağı. Talebi bir üretici açtıysa söylenir. */
   function surdurGoster() {

@@ -274,9 +274,19 @@ const temizMi = d => !/undefined|NaN|\[object Object\]/.test(govde(d));
   const ureticiIsaret = [...doc.querySelectorAll('.sutun')].sort((a,b)=>a.dataset.i-b.dataset.i).map(e => e.querySelector('.h-uretici .isaret').classList[1]);
   ok(ureticiIsaret.join() === 'gecer,gecer,gecer,gecer,gecer,gecer,gecmez,gecmez,gecmez,gecmez,gecmez,gecmez', 'üretici satırı gerçek kararlar (6 geçer)');
   ok(/U-09/.test(metin(A, '.etiketler .h-uretici')), 'üretici etiketi U-09');
-  ok(doc.getElementById('cizgiU').hidden && doc.getElementById('cizgiA').hidden, 'genel sınır çizilmez');
+  // DEĞİŞTİ: tek seri; iki tarafın sınır çizgisi ve gri bölge gerçek kararlardan geri geldi
+  const ADIM = 136, x = k => 'translateX(' + (k * ADIM - 3) + 'px)';
+  ok(!doc.getElementById('cizgiU').hidden && !doc.getElementById('cizgiA').hidden &&
+    doc.getElementById('cizgiA').style.transform === x(4) && doc.getElementById('cizgiU').style.transform === x(6), 'ticari: alıcı çizgisi N-04|N-05, üretici çizgisi N-06|N-07 arasında');
+  const kesit = doc.getElementById('kesit');
+  ok(!kesit.hidden && kesit.style.transform === x(4) && kesit.style.width === (2 * ADIM) + 'px' && metin(A, '#olcuSayi') === '2 numune', 'ticari: gri bölge taraması N-05, N-06 üzerinde, "2 numune"');
+  const disarida = [...doc.querySelectorAll('.sutun')].filter(e => !e.classList.contains('disarida')).map(e => e.querySelector('.kunye-kod').textContent);
+  ok(disarida.join() === 'N-05,N-06', 'ticari: yalnız gri bölgedeki numuneler öne çıkar: ' + disarida.join());
   console.log('     özet:', metin(A, '#ozet'), '| alıcı çizgisi', doc.getElementById('cizgiA').style.transform);
-  ok(/N-01, N-08/.test(metin(A, '#gruplar')) && /2 uyuşmazlık/.test(metin(A, '#ozet')), 'grup ve uyuşmazlık özeti');
+  ok(/Alıcı: 1,8 mm \(N-04\) geçer, 2,2 mm \(N-05\) geçmez\./.test(metin(A, '#gruplar')) && /Üretici, U-09: 2,6 mm \(N-06\) geçer/.test(metin(A, '#gruplar')) &&
+    /Gri bölge: N-05 \(2,2 mm\), N-06 \(2,6 mm\)/.test(metin(A, '#gruplar')) && /2 uyuşmazlık/.test(metin(A, '#ozet')), 'taraf başına tek sınır cümlesi ve uyuşmazlık özeti');
+  ok(doc.querySelector('.katilim').hidden, 'ticari: katılımcı sayacı gizli');
+  ok(/Çizik ?uzunluğu, mm/.test(metin(A, '.etiketler .h-gorsel')) && !/şiddet/i.test(metin(A, '.matris')), 'ticari: eksen ölçüyle adlandırılır');
   ok(/2 uyuşmazlık · 0 çözüldü · 2 açık · Çözüm oranı %0/.test(metin(A, '#durumAlt')), 'gri bölge ilk uyuşmazlıkları gösterir');
   tus(A, '3');
   ok(doc.getElementById('sahne').dataset.durum === '2' && /U-09/.test(metin(A, '.etiketler .h-uretici')) &&
@@ -284,6 +294,8 @@ const temizMi = d => !/undefined|NaN|\[object Object\]/.test(govde(d));
   d = await ac('gri-bolge.html?sahne#3');
   ok(d.window.document.getElementById('sahne').dataset.durum === '3' && /Örnek veri/.test(metin(d, '#durumAlt')) &&
     !/U-09/.test(metin(d, '.etiketler .h-uretici')), 'sahne örnek ikinci turu korur');
+  // YENİ: sahne de tek seri; 3. durumda gri bölge 1 numune, tutarsız K6 işaretli
+  ok(metin(d, '#olcuSayi') === '1 numune' && /K6 ?tutarsız/.test(metin(d, '.etiketler')) && /Çizik ?uzunluğu, mm/.test(metin(d, '.etiketler .h-gorsel')), 'sahne 3: gri bölge 1 numune, K6 tutarsız, eksen ölçü');
   kapat(d);
   tus(A, '2');
   // üretici başka sekmede tutarsız kararla yeniden değerlendirir → sahne canlı
@@ -293,14 +305,19 @@ const temizMi = d => !/undefined|NaN|\[object Object\]/.test(govde(d));
   for (let i = 0; i < 12; i++) { tus(ureticiSekme, tPlan[i] === 'g' ? '1' : '3'); await bekle(380); }
   esitle(ureticiSekme, A);
   ok(doc.getElementById('kesit').hidden && /3 uyuşmazlık/.test(metin(A, '#ozet')), 'canlı uyuşmazlık sayısı');
-  ok(doc.getElementById('dipnot').hidden && /Tek numune/.test(metin(A, '#gruplar')), 'ayrı gruplar tutarsız sayılmaz');
+  // DEĞİŞTİ: N-03 ile N-04 aynı grupta; tutarsız üreticiye çizgi çizilmez, nedeni yazılır
+  ok(doc.getElementById('cizgiU').hidden && !doc.getElementById('cizgiA').hidden &&
+    /Üretici, U-09: N-03 \(1,4 mm\) için geçmez, daha uzun N-04 \(1,8 mm\) için geçer\. Bu kararlardan tek bir sınır çıkmıyor/.test(metin(A, '#gruplar')), 'tutarsız üretici: çizgi yok, nedeni düz cümleyle');
   kapat(A);
   A = await ac('uzlasma.html');
   console.log('     uzlaşma (tutarsız):', metin(A, '#altBaslik'), '| küme', [...A.window.document.querySelectorAll('#serit b')].map(b => b.textContent).join());
-  ok(/Tek numune/.test(metin(A, '#sira')) && /Üretici, U-09/.test(metin(A, '#tarafKararlari')), 'uzlaşmada tek numuneye sınır verilmez');
+  // DEĞİŞTİ: tek grup; üreticinin tutarsızlığı uzlaşmada da görünür
+  ok(/Üretici: Kararlar tutarsız/.test(metin(A, '#sira')) && /Alıcı: 1,8 mm geçer/.test(metin(A, '#sira')) && /Üretici, U-09/.test(metin(A, '#tarafKararlari')), 'uzlaşmada tutarsız tarafa sınır verilmez: ' + metin(A, '#sira'));
   kapat(A);
   A = await ac('protokol.html');
-  ok(/Veri yetersiz/.test(metin(A, '#kosullar')) && !metin(A, '#tutarsizNot') && !A.window.document.querySelector('.protokol-ekran-notu'), 'protokol ayrı grupları karşılaştırmaz');
+  // DEĞİŞTİ: tek grupta ortak sınır açık kalanlar dışarıda olduğu için yazılmaz; üreticinin tutarsızlığı belgede
+  ok(/Karar açık/.test(metin(A, '#kosullar')) && /Üreticinin ilk değerlendirmedeki kararları çizik uzunluğu sırasına göre tutarlı değil/.test(metin(A, '#tutarsizNot')) &&
+    !A.window.document.querySelector('.protokol-ekran-notu'), 'protokol: tutarsız üretici bildirilir, yapay sınır yok');
   ok(temizMi(A), 'protokol temiz');
   kapat(A);
   // tutarlıya dön, uzlaş, protokol
@@ -326,7 +343,11 @@ const temizMi = d => !/undefined|NaN|\[object Object\]/.test(govde(d));
   ok(!/İmzalı/.test(metin(A, '#revizyonlar')) && /İmza bekliyor/.test(metin(A, '#revizyonlar')), 'ticari protokole örnek imza taşınmaz');
   console.log('     revizyon:', metin(A, '#revizyonlar'));
   console.log('     referanslar:', [...A.window.document.querySelectorAll('.ref .ref-no')].map(r => r.textContent).join(' '));
-  ok(/9 kusur ve bölge grubu, 2 uyuşmazlık/.test(metin(A, '#revizyonlar')) && /geçer N-05; geçmez N-06/.test(metin(A, '#revizyonlar')), 'protokol revizyonları gerçek turdan ve uzlaşmadan');
+  // DEĞİŞTİ: Rev. A tek grupta iki tarafın sınırını ölçüyle verir
+  ok(/Alıcı 1,8 mm'ye kadar geçer dedi; üretici 2,6 mm'ye kadar geçer dedi; 2 uyuşmazlık \(N-05, N-06\)/.test(metin(A, '#revizyonlar')) && /geçer N-05; geçmez N-06/.test(metin(A, '#revizyonlar')), 'protokol revizyonları gerçek turdan ve uzlaşmadan');
+  // YENİ: referanslar ve ortak sınır maddesi dolu
+  ok([...A.window.document.querySelectorAll('.ref .ref-no')].map(r => r.textContent).join(' ') === 'R1N-03 R2N-04 R3N-05 R4N-06 R5N-07 R6N-08' &&
+    /2,2 mm'ye kadar çizik geçer; 2,6 mm ve daha uzunu geçmez/.test(metin(A, '#kosullar')) && /En uzun ortak geçer 2,2 mm \(N-05\)/.test(metin(A, '#referanslar')), 'protokol: referanslar ve sınır maddesi dolu');
   ok(temizMi(A), 'protokol temiz');
   kapat(A);
 

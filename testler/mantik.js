@@ -105,11 +105,14 @@ ok(AKIS.ureticiKararDurumu().durum === 'gercek', 'iki taraf bitti: gerçek');
 t = ORTAK.tur(1, true);
 ok(t.ureticiGercek && t.ureticiId === 'U-09' && !t.ureticiSinir, 'ticari turda genel sınır yok');
 const gr = ORTAK.kusurGruplari(t);
-const c = gr.find(g => g.numuneler[0].kod === 'N-01');
-ok(gr.length === 9 && new Set(gr.flatMap(g => g.numuneler)).size === 12 && gr.flatMap(g => g.numuneler).length === 12, 'her numune tek grupta');
-ok(c.alici.kabul.kod === 'N-01' && c.uretici.ret.kod === 'N-08', 'C çizik kabul ve ret ölçüleri');
+const c = gr[0];
+// DEĞİŞTİ: numune seti tek seri (A bölgesinde çizik); 9 grup yerine tek grup
+ok(gr.length === 1 && c.ad === 'çizik · A' && c.numuneler.length === 12, 'tek seri: 12 numune tek grupta (çizik · A)');
+// DEĞİŞTİ: alıcı ilk dört, üretici ilk altı geçer; sınırlar ölçüden
+ok(c.alici.kabul.kod === 'N-04' && c.alici.ret.kod === 'N-05' && c.uretici.kabul.kod === 'N-06' && c.uretici.ret.kod === 'N-07', 'A çizik kabul ve ret ölçüleri (alıcı 1,8/2,2, üretici 2,6/3,0)');
 const [bir, iki] = c.numuneler;
-const dene = (x,y,n=iki) => ORTAK.grupSiniri([n,bir], { 'N-01': x, 'N-08': y });
+// DEĞİŞTİ: grubun ilk iki numunesi artık N-01 ve N-02
+const dene = (x,y,n=iki) => ORTAK.grupSiniri([n,bir], { [bir.kod]: x, [iki.kod]: y });
 ok(dene('gecer','gecmez').ret === iki, 'ölçü sırası giriş sırasından bağımsız');
 ok(dene('gecmez','gecer') === 'Kararlar tutarsız', 'ters karar sınır oluşturmaz');
 ok(dene('gecer','gecmez',{...iki,olcu:bir.olcu}) === 'Kararlar tutarsız', 'eşit ölçüde çelişki');
@@ -117,30 +120,72 @@ ok(dene('gecer','gecer') === 'Veri yetersiz' && dene('gecmez','gecmez') === 'Ver
 ok(dene('gecer','kararsiz') === 'Karar açık' && dene('gecer') === 'Karar açık', 'eksik veya kararsız karar');
 ok(['Ø4 mm','4 cm',''].every(olcu => dene('gecer','gecmez',{...iki,olcu}) === 'Ölçüler karşılaştırılamıyor'), 'ölçüm türü ve birim kontrolü');
 ok(['tur','bolge'].every(k => typeof dene('gecer','gecmez',{...iki,[k]:'başka'}) === 'string'), 'farklı grup karşılaştırılmaz');
-ok(gr.filter(g => g.numuneler.length === 1).every(g => g.alici === 'Veri yetersiz'), 'tek numune sınır üretmez');
+// DEĞİŞTİ: tek numuneli grup kalmadı; kural doğrudan denenir
+ok(ORTAK.grupSiniri([bir], { [bir.kod]: 'gecer' }) === 'Veri yetersiz' && ORTAK.grupSiniri([iki], { [iki.kod]: 'gecmez' }) === 'Veri yetersiz', 'tek numune sınır üretmez');
+
+// YENİ: veri seti tek tür, tek bölge, ölçüye göre artan; siddet bu sıranın numarası
+const olculer = VERI.numuneler.map(n => ORTAK.olcuDegeri(n));
+ok(VERI.numuneler.every((n, i) => n.tur === 'cizik' && n.bolge === 'A' && n.siddet === i + 1 && n.kod === 'N-' + String(i + 1).padStart(2, '0')) &&
+  olculer.every((v, i) => i === 0 || v > olculer[i - 1]) && olculer[0] >= 0.4 && olculer[11] <= 8, 'numuneler: A çizik, N-01…N-12 uzunlukça artan ' + olculer.join(' '));
+// YENİ: demo senaryosu (alıcı ilk dört, üretici ilk altı geçer): iki taraf için tek grup sınırı ve gri bölge
+let ts = ORTAK.ticariSinirlar(t);
+ok(ts.tekGrup && ts.alici.cizgi && ts.alici.sinir === 4 && ts.alici.kabul.kod === 'N-04' && ts.alici.ret.kod === 'N-05', 'demo: alıcı sınırı N-04 (1,8 mm) ile N-05 (2,2 mm) arası');
+ok(ts.uretici.cizgi && ts.uretici.sinir === 6 && ts.uretici.kabul.kod === 'N-06' && ts.uretici.ret.kod === 'N-07', 'demo: üretici sınırı N-06 (2,6 mm) ile N-07 (3,0 mm) arası');
+ok(ts.gri && ts.gri.adet === 2 && ts.gri.kodlar.join() === 'N-05,N-06' && ts.gri.bas === 4 && ts.gri.son === 6, 'demo: gri bölge N-05, N-06');
+ok(ORTAK.sinirCumlesi('Alıcı', ts.alici) === 'Alıcı: 1,8 mm (N-04) geçer, 2,2 mm (N-05) geçmez.', 'demo: alıcı sınır cümlesi');
 
 ok(!t.gri && AKIS.verimlilik(t).baslangic === 2, 'uyuşmazlıklar ayrı sayılır');
 ok(!ORTAK.tur(2, false).ureticiGercek && ORTAK.tur(2, false).ureticiSinir.sinir === 6, '2. tur örnek veri (değişmedi)');
 const k = AKIS.uzlasmaKumesi();
 ok(k.neden === 'gruplar' && k.kume.join() === 'N-05,N-06', 'uzlaşma kümesi gerçek kararlardan: ' + k.kume.join());
 let H = ORTAK.protokolHesapla();
-ok(H.tur.ureticiGercek && H.acik.length === 2 && !H.ureticiTutarsiz && /9 kusur ve bölge grubu, 2 uyuşmazlık/.test(H.revizyonlar[0].aciklama), 'protokol (uzlaşmasız): Rev A özeti gerçek turdan: ' + H.revizyonlar[0].aciklama);
+// DEĞİŞTİ: Rev A tek grupta iki tarafın sınırını ölçüyle söyler
+ok(H.tur.ureticiGercek && H.acik.length === 2 && !H.ureticiTutarsiz && /Alıcı 1,8 mm'ye kadar geçer dedi; üretici 2,6 mm'ye kadar geçer dedi; 2 uyuşmazlık \(N-05, N-06\)/.test(H.revizyonlar[0].aciklama), 'protokol (uzlaşmasız): Rev A özeti gerçek turdan: ' + H.revizyonlar[0].aciklama);
+ok(/1,8 mm'ye kadar çizik geçer; 3,0 mm ve daha uzunu geçmez\. Arada açık kalan: 2,2 mm, 2,6 mm/.test(H.kosullar[0].metin) && H.kosullar[0].atif.includes('U1'), 'protokol (uzlaşmasız): ortak sınır ve arada açık kalanlar');
+// YENİ: demo senaryosu, iki uyuşmazlık GEÇMEZ ile çözülür: protokol dolu
+yaz('ortak.akis.uzlasma', { kume: ['N-05', 'N-06'], kararlar: { 'N-05': { karar: 'gecmez', kosullar: [] }, 'N-06': { karar: 'gecmez', kosullar: [] } }, tarih: '20.12.2026', tamam: true });
+H = ORTAK.protokolHesapla();
+ok(H.gecer.map(o => o.no + o.n.kod).join() === 'R1N-02,R2N-03,R3N-04' && H.gecmez.map(o => o.no + o.n.kod).join() === 'R4N-05,R5N-06,R6N-07' && H.acik.length === 0,
+  'demo protokol: GEÇER R1–R3 (en uzun ortak geçer N-04), GEÇMEZ R4–R6 (en kısa ortak geçmez N-05), açık yok');
+ok(H.kosullar[0].metin === "A bölgesinde (görünen ön yüz) 1,8 mm'ye kadar çizik geçer; 2,2 mm ve daha uzunu geçmez. 1,8 mm ile 2,2 mm arası denenmedi." &&
+  H.kosullar[0].atif.join() === 'R1,R2,R3,R4,R5,R6' && /yalnız A bölgesindeki çiziği kapsar/.test(H.kosullar[1].metin), 'demo protokol: koşullar ' + H.kosullar.map(k => k.metin).join(' | '));
+ok(H.revizyonlar.length === 2 && H.revizyon === 'B' && H.revizyonlar[1].aciklama === 'Uzlaşma, 2 numune görüşüldü: geçmez N-05, N-06.' &&
+  H.gecer.concat(H.gecmez).every(o => o.maddeler.join() === '1'), 'demo protokol: Rev. A ve B, her referans madde 1');
+ok(AKIS.verimlilikMetni() === '12 numune incelendi. Başlangıçta 2 uyuşmazlık · 2 çözüldü · 0 açık · Çözüm oranı %100', 'demo verimlilik satırı');
+// YENİ: ortak sınır: açık numune aralıktaysa sınır kalır, dışındaysa yazılmaz
+const A12 = c.numuneler;
+const ortakDene = h => ORTAK.ortakSinir(A12, Object.fromEntries(A12.map((n, i) => [n.kod, ({ g: 'gecer', a: 'acik', x: 'gecmez' })[h[i]]])));
+ok(ortakDene('ggggaxxxxxxx').kabul.kod === 'N-04' && ortakDene('ggggaxxxxxxx').ret.kod === 'N-06', 'açık numune iki sınır arasında: sınır 1,8 / 2,6 mm');
+ok(ortakDene('gaggxxxxxxxx') === 'Karar açık', 'açık numune kabul tarafında: sınır yazılmaz');
 yaz('ortak.akis.uzlasma', { kume: ['N-05', 'N-06'], kararlar: { 'N-05': { karar: 'gecer', kosullar: [] }, 'N-06': { karar: 'gecmez', kosullar: [] } }, tarih: '20.12.2026', tamam: true });
 H = ORTAK.protokolHesapla();
+// DEĞİŞTİ: N-05 geçer, N-06 geçmez; tek grupta en uzun üç ortak geçer, en kısa üç ortak geçmez
 console.log('     protokol uzlaşma: geçer', H.gecer.map(o => o.n.kod).join(','), 'geçmez', H.gecmez.map(o => o.n.kod).join(','), 'açık', H.acik.length, '| üretici karar N-06:', H.gecmez.find(o => o.n.kod === 'N-06') && H.gecmez.find(o => o.n.kod === 'N-06').uretici);
-ok(H.kaynak === 'uzlasma' && H.gecer.map(o => o.n.kod).join() === 'N-01,N-05' && H.gecmez.map(o=>o.n.kod).join() === 'N-08,N-10', 'yalnız eşleşen sınır çiftleri referans olur');
-// Farklı kusur türleri birbirini tutarsız yapmaz.
+ok(H.kaynak === 'uzlasma' && H.gecer.map(o => o.n.kod).join() === 'N-03,N-04,N-05' && H.gecmez.map(o=>o.n.kod).join() === 'N-06,N-07,N-08', 'ortak sınır N-05 / N-06, komşularıyla referans');
+// DEĞİŞTİ: N-03 ile N-04 artık aynı grupta; üretici tutarsız, çizgisi yok
 AKIS.ureticiKaydiYaz('U-09', tutarsizK);
 t = ORTAK.tur(1, true);
-ok(t.ureticiGercek && !t.gri && ORTAK.kusurGruplari(t).every(g => g.uretici !== 'Kararlar tutarsız'), 'N-03 ile N-04 farklı grupta');
+ok(t.ureticiGercek && !t.gri && ORTAK.kusurGruplari(t)[0].uretici === 'Kararlar tutarsız', 'N-03 geçmez, daha uzun N-04 geçer: tutarsız');
+// YENİ: tutarsız taraf için çizgi yok, gri bölge yok, neden çift olarak döner
+ts = ORTAK.ticariSinirlar(t);
+ok(!ts.uretici.cizgi && ts.uretici.neden === 'tutarsiz' && ts.uretici.gecmez.kod === 'N-03' && ts.uretici.gecer.kod === 'N-04' && ts.alici.cizgi && !ts.gri,
+  'tutarsız üretici: çizgi yok, gri bölge yok; alıcının çizgisi kalır');
+ok(/N-03 \(1,4 mm\) için geçmez, daha uzun N-04 \(1,8 mm\) için geçer\. Bu kararlardan tek bir sınır çıkmıyor/.test(ORTAK.sinirCumlesi('Üretici', ts.uretici)), 'tutarsızlık düz cümleyle');
 const k2 = AKIS.uzlasmaKumesi();
 console.log('     sınır yokken küme:', k2.neden, k2.kume.join());
 ok(k2.kume.join() === 'N-03,N-05,N-06', 'sınır olmadan da uyuşmazlıklar korunur');
 H = ORTAK.protokolHesapla();
-ok(!H.ureticiTutarsiz && H.gruplar.length === 9, 'protokolde grup dışı çelişki yok');
+// DEĞİŞTİ: tek grupta üreticinin tutarsızlığı protokolde söylenir
+ok(H.ureticiTutarsiz && H.gruplar.length === 1, 'protokol tutarsız üreticiyi bildirir');
 localStorage.removeItem('ortak.akis.uzlasma');
 H = ORTAK.protokolHesapla();
-ok(!H.ureticiTutarsiz && /3 uyuşmazlık/.test(H.revizyonlar[0].aciklama), 'revizyon ilk uyuşmazlık sayısını gösterir');
+ok(H.ureticiTutarsiz && /üretici kararlarından tek sınır çıkmadı; 3 uyuşmazlık/.test(H.revizyonlar[0].aciklama), 'revizyon ilk uyuşmazlık sayısını gösterir: ' + H.revizyonlar[0].aciklama);
+// YENİ: kararsız alıcı için çizgi yok
+ORTAK.cihazKararlariYaz(tumu12('ggggkxxxxxxx'));
+AKIS.ureticiKaydiYaz('U-09', uretK);
+ts = ORTAK.ticariSinirlar(ORTAK.tur(1, true));
+ok(!ts.alici.cizgi && ts.alici.neden === 'kararsiz' && ts.alici.numuneler[0].kod === 'N-05' && ts.uretici.cizgi && !ts.gri, 'kararsız alıcı: çizgi yok, neden kararsız N-05');
+ORTAK.cihazKararlariYaz(tumu12('ggggxxxxxxxx'));
 // yarım kayıt
 const yarim = tumu12('gggggg'); Object.keys(yarim).forEach(k => yarim[k] === undefined && delete yarim[k]);
 AKIS.ureticiKaydiYaz('U-09', yarim);
@@ -210,9 +255,10 @@ const ters = tumu12('xgggggxgxxxx');
 ORTAK.cihazKararlariYaz(ters);
 AKIS.ureticiKaydiYaz('U-09', ters);
 const belge = ORTAK.protokolHesapla();
-ok(belge.gruplar[0].ortak === 'Kararlar tutarsız' && !belge.gecer.some(o => o.n.kod === 'N-08') &&
-  belge.gecer.some(o => o.n.kod === 'N-05'), 'tutarsız çizik C yalnız kendi grubunda sınırı engeller');
-ok(belge.kosullar.some(k => k.metin.includes('2,0 mm geçer')) &&
+// DEĞİŞTİ: tek grupta tutarsız ortak kararlar hiç sınır ve referans vermez
+ok(belge.gruplar[0].ortak === 'Kararlar tutarsız' && !belge.gecer.length && !belge.gecmez.length &&
+  belge.ureticiTutarsiz && belge.tutarsizlar.length === 1, 'tutarsız ortak kararlar sınır ve referans üretmez');
+ok(belge.kosullar.some(k => k.metin.includes('1,0 mm geçer')) &&
   !belge.kosullar.some(k => k.metin.includes('kadar')), 'tekil karar korunur, örnek eşik eklenmez');
 const oncekiBaglam = AKIS.kararBaglami();
 AKIS.yaz('talep', { urun: 'B' });
