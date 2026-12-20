@@ -13,7 +13,7 @@
 #panel {
   min-height:100svh;
   padding:clamp(24px,4vw,64px);
-  background:radial-gradient(ellipse at 27% 25%,#2b2d30,transparent 65%),var(--zemin-derin);
+  background:var(--zemin-derin);
 }
 .sahne-baslik,.sahne-kunye,.oy-baslik,.numune-baslik {
   display:flex;align-items:center;justify-content:space-between;gap:20px
@@ -56,66 +56,44 @@
   color:var(--zemin-derin);font-weight:700;cursor:pointer
 }
 #ac:disabled {opacity:.5;cursor:default}
-#panel.acik {padding-block:clamp(20px,3vh,42px)}
-#panel.acik .sahne-giris {display:none}
-#panel.acik .sahne-ilerleme {padding:16px 0}
-#sonuc {animation:sonuc-giris .48s cubic-bezier(.16,1,.3,1) both}
-@keyframes sonuc-giris {from {opacity:0;transform:translateY(12px)} to {opacity:1;transform:none}}
-.oy-baslik {align-items:end;border-top:1px solid #53565b;padding:20px 0}
-.oy-baslik h2 {font-size:clamp(1.8rem,3vw,3.2rem);letter-spacing:-.045em;margin:0}
-.oy-baslik p {color:#c3c5c8;margin:0;max-width:43ch}
-.sonuc-yerlesim {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.95fr);gap:14px;align-items:start}
-.sonuc-yerlesim:has(#odak[hidden]) {grid-template-columns:1fr}
-#odak,.numune-sonuc {background:#242629;border:1px solid #4c4f54;min-width:0}
-.odak-icerik,.numune-icerik {padding:clamp(11px,1.15vw,20px)}
-#odak .gorsel {height:clamp(170px,28vh,350px)}
-#odak h3 {font-size:clamp(1.7rem,3.2vw,3rem);margin:.25em 0;letter-spacing:-.045em}
-#odak p {margin:.55em 0;line-height:1.45}
-#matris {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
-.numune-sonuc .gorsel {height:clamp(70px,11vh,150px)}
-.numune-sonuc.odakta {border-color:#c3c5c8}
-.numune-baslik h3 {margin:0;font-size:clamp(1.18rem,1.8vw,1.7rem)}
-.numune-baslik span,.numune-aciklama {color:#d1d2d4;font-size:.88rem}
-.numune-aciklama {min-height:2.35em;margin:.75em 0 0}
-.oy-satiri {
-  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0 0;
-  font-size:clamp(.66rem,.9vw,.9rem)
+#panel.acik {padding:2vh 3vw}
+.acik .sahne-baslik {padding-bottom:8px}
+.acik .sahne-giris,.acik .sahne-kunye {display:none}
+.acik .sahne-ilerleme {padding:10px 0}
+.acik #sayac {margin:0 0 5px}
+#sonuc {animation:sonuc-giris .35s ease both}
+@keyframes sonuc-giris {from {opacity:0} to {opacity:1}}
+.oy-baslik {padding:1.5vh 0}
+.oy-baslik h2 {font-size:clamp(1.55rem,2.5vw,3.2rem);letter-spacing:-.04em;margin:0}
+.oy-baslik p {color:#d2d3d4;margin:0;font-size:clamp(.88rem,1.2vw,1.4rem)}
+.seri {overflow-x:auto}
+#matris {
+  display:grid;grid-template-columns:9% repeat(6,minmax(0,1fr));min-width:960px;
+  --resim:clamp(110px,17vh,270px);--satir:clamp(36px,5vh,76px);
+  --isaret:clamp(7px,.66vw,12px);font-variant-numeric:tabular-nums
 }
-.oy-kume {border-top:2px solid var(--karar-rengi);padding-top:5px;min-width:0}
-.oy-kume.gecer {--karar-rengi:var(--gecer)}
-.oy-kume.kararsiz {--karar-rengi:var(--kararsiz)}
-.oy-kume.gecmez {--karar-rengi:var(--gecmez)}
-.oy-kume b {display:block;font-size:1.4em;margin-top:2px}
-.oy-isaretleri {display:flex;flex-wrap:wrap;gap:4px;padding:5px 0 0}
-.tek-oy {width:8px;height:8px;background:var(--karar-rengi);display:block}
-.gecer .tek-oy {border-radius:50%}
-.kararsiz .tek-oy {clip-path:polygon(50% 0,100% 100%,0 100%)}
-.gecmez .tek-oy {clip-path:polygon(0 20%,20% 0,50% 30%,80% 0,100% 20%,70% 50%,100% 80%,80% 100%,50% 70%,20% 100%,0 80%,30% 50%)}
-/* Sahne, dizüstü bilgisayardan 720p projeksiyona da tek karede sığar. */
-@media(min-width:901px) and (max-height:960px){
-  #panel {padding-block:3vh}
-  .sahne-giris {padding-block:5vh}
-  #panel.acik {padding:1.8vh 3vw}
-  .acik .sahne-baslik {padding-bottom:9px}
-  #panel.acik .sahne-ilerleme {padding:10px 0}
-  .acik .sahne-kunye {display:none}
-  .acik #sayac {margin:0 0 .3em}
-  .oy-baslik {padding:12px 0}
-  .oy-baslik h2 {font-size:2.6vw}
-  .numune-icerik {padding:10px 12px}
-  .numune-aciklama {min-height:1.2em;margin-top:.4em}
-  .numune-sonuc .gorsel {height:10vh}
-  .oy-satiri {margin-top:6px;font-size:13px}
-  .oy-isaretleri {gap:3px}
-}
-@media(max-width:900px){
-  .sonuc-yerlesim {grid-template-columns:1fr}
-}
+.satir-baslik {position:sticky;left:0;background:var(--zemin-derin);z-index:1;font-size:clamp(.77rem,1vw,1.2rem)}
+.satir-baslik strong {display:flex;align-items:end;height:calc(var(--resim) + var(--satir));padding-bottom:10px;color:#bbbfc3}
+.satir-baslik div,.oy-kume {display:flex;align-items:center;gap:8px;height:var(--satir);border-top:1px solid #505256}
+.numune-sonuc {min-width:0;border-left:1px solid #505256}
+.numune-sonuc.ayrik {background:#383b40}
+.numune-sonuc.odakta {outline:2px solid #f4f4ec;outline-offset:-2px}
+.numune-sonuc .gorsel {display:block;height:var(--resim)}
+.numune-baslik,.oy-kume,.numune-aciklama {padding:0 .7vw}
+.numune-baslik {height:var(--satir);gap:4px;font-size:clamp(.88rem,1.15vw,1.5rem)}
+.numune-baslik h3 {margin:0;font-size:inherit;color:#c8cacc;font-weight:500}
+.oy-kume b {min-width:2ch;font-size:clamp(1rem,1.3vw,1.8rem)}
+.oy-isaretleri {display:flex;flex-wrap:wrap;gap:4px;max-height:100%;overflow-y:auto;padding:2px}
+.numune-aciklama {margin:5px 0 7px;color:#d1d2d4;font-size:clamp(.72rem,.95vw,1.1rem)}
+#odak:not([hidden]) {display:flex;align-items:center;gap:2vw;margin-top:2vh;border-top:1px solid #53565b;padding-top:1.5vh}
+#odak .gorsel {width:24vw;height:21vh;min-height:130px;object-fit:cover}
+#odak h3 {font-size:clamp(1.55rem,2.4vw,3.2rem);margin:.15em 0;letter-spacing:-.04em}
+#odak p {margin:.3em 0;font-size:clamp(.95rem,1.25vw,1.55rem)}
 @media(max-width:600px){
   .sahne-giris,.sahne-ilerleme {grid-template-columns:1fr;padding:28px 0}
   .sahne-giris h1 {font-size:clamp(2.4rem,10.5vw,3.6rem)}
-  .oy-baslik {align-items:start;flex-direction:column;gap:6px}
-  #matris {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .oy-baslik,#odak:not([hidden]) {align-items:start;flex-direction:column;gap:6px}
+  #odak .gorsel {width:100%}
 }
 @media(prefers-reduced-motion:reduce){
   #sonuc {animation:none}
@@ -188,11 +166,11 @@
   <div hidden id="sonuc">
     <header class="oy-baslik">
       <h2>Canlı oy dağılımı</h2>
-      <p>Her işaret bir anonim oyu gösterir. “Kararsız” bir oydur. Yanıtı beklenen katılımcılar ayrıca belirtilir.</p>
+      <p>Her işaret bir oy. Gri sütunlarda hem Geçer hem Geçmez oyu var.</p>
     </header>
     <div class="sonuc-yerlesim">
+      <div class="seri"><div id="matris"></div></div>
       <aside id="odak" hidden></aside>
-      <div id="matris"></div>
     </div>
   </div>
 </section>
@@ -243,9 +221,9 @@ function sahne() {
 
   function oylarHTML(sayim) {
     return '<div class="oy-satiri">' + Object.entries(ad).map(([karar, etiket], i) =>
-      '<div class="oy-kume '+karar+'">'+etiket+' <b>'+sayim[i]+'</b>'+
+      '<div class="oy-kume"><span class="gizli-metin">'+etiket+'</span><b>'+sayim[i]+'</b>'+
       '<div class="oy-isaretleri" aria-hidden="true">' +
-      '<i class="tek-oy"></i>'.repeat(sayim[i])+'</div></div>'
+      ('<i class="tek-oy isaret '+karar+'"></i>').repeat(sayim[i])+'</div></div>'
     ).join("") + '</div>';
   }
 
@@ -264,7 +242,7 @@ function sahne() {
       const esit = toplam > 0 && oy.filter(n => n === enCok).length > 1;
       const karsit = oy[0] + oy[2];
       return {kod, oy, toplam, esit, bekleyen, karsit, ayrisim: karsit ? Math.min(oy[0], oy[2]) / karsit : 0};
-    });
+    }).sort((a,b) => ORTAK.olcuDegeri(ORTAK.numune(a.kod)) - ORTAK.olcuDegeri(ORTAK.numune(b.kod)));
     const odak = satirlar.filter(n => n.ayrisim > 0)
       .sort((a, b) => b.ayrisim - a.ayrisim || b.karsit - a.karsit)[0];
     el("odak").hidden = !odak;
@@ -273,18 +251,21 @@ function sahne() {
       el("odak").innerHTML =
         ORTAK.gorselHTML(ORTAK.numune(odak.kod)) +
         '<div class="odak-icerik"><span class="oy-etiket">En dengeli görüş ayrılığı</span>'+
-        '<h3>'+odak.kod+'</h3><p>Geçer ve Geçmez oyları bu numunede birbirine oransal olarak en yakın.</p>'+
-        '<p><strong>'+odak.oy[0]+' Geçer · '+odak.oy[2]+' Geçmez</strong></p></div>';
+        '<h3>'+odak.kod+' · '+ORTAK.numune(odak.kod).olcu+'</h3><p>Geçer ve Geçmez oyları bu numunede birbirine oransal olarak en yakın.</p>'+
+        '<p><strong>'+odak.oy[0]+' Geçer · '+odak.oy[1]+' Kararsız · '+odak.oy[2]+' Geçmez</strong></p></div>';
     }
-    el("matris").innerHTML = satirlar.map(n => {
-      const durum = [n.toplam ? (n.esit ? "En yüksek oylar eşit" : "") : "Henüz oy yok",
-        n.bekleyen ? n.bekleyen+" yanıt bekleniyor" : ""].filter(Boolean).join(" · ");
-      return '<section class="numune-sonuc'+(n === odak ? ' odakta' : '')+'">'+
-        ORTAK.gorselHTML(ORTAK.numune(n.kod))+
-        '<div class="numune-icerik"><header class="numune-baslik"><h3>'+n.kod+'</h3>'+
-        '<span>'+n.toplam+' oy</span></header><div id="'+n.kod+'">'+oylarHTML(n.oy)+'</div>'+
-        '<p class="numune-aciklama">'+durum+'</p></div></section>';
-    }).join("");
+    const etiketler = Object.entries(ad).map(([karar, etiket]) =>
+      '<div><i class="isaret '+karar+'"></i>'+etiket+'</div>').join("");
+    el("matris").innerHTML = '<div class="satir-baslik" aria-hidden="true"><strong>Çizik boyu</strong>'+etiketler+'</div>' +
+      satirlar.map(n => {
+        const durum = [n.toplam ? (n.esit ? "En yüksek oylar eşit" : "") : "Henüz oy yok",
+          n.bekleyen ? n.bekleyen+" yanıt bekleniyor" : ""].filter(Boolean).join(" · ");
+        const parca = ORTAK.numune(n.kod);
+        return '<section class="numune-sonuc'+(n.ayrisim ? ' ayrik' : '')+(n === odak ? ' odakta' : '')+'">'+
+          '<header class="numune-baslik"><h3>'+n.kod+'</h3><b>'+parca.olcu+'</b></header>'+
+          ORTAK.gorselHTML(parca)+'<div id="'+n.kod+'">'+oylarHTML(n.oy)+'</div>'+
+          (durum ? '<p class="numune-aciklama">'+durum+'</p>' : '')+'</section>';
+      }).join("");
   }
 
   function metin(id, deger) {

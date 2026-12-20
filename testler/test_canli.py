@@ -2,9 +2,10 @@ import json
 import re
 import threading
 import unittest
+from unittest.mock import patch
 from http.client import HTTPConnection
 
-from canli.sunucu import ORTAK, SET, Sunucu
+from canli.sunucu import FONTLAR, ORTAK, SET, Sunucu
 
 
 class CanliTest(unittest.TestCase):
@@ -118,6 +119,75 @@ class CanliTest(unittest.TestCase):
                 self.assertNotIn(sahne_jetonu.encode(), govde)
                 if yol == '/':
                     self.assertEqual(r.getheader('Location'), '/ortak/')
+
+    def test_wifi_istemcisi_yalnizca_katilim_yollarina_erisebilir(self):
+        s = self.sunucu()
+        adres = s.server_address
+        s.server_address = ('192.168.1.20', adres[1])
+        get_request = s.get_request
+
+        def erisim(istemci, beklenenler):
+            def baglanti():
+                soket, (_, port) = get_request()
+                return soket, (istemci, port)
+
+            with patch.object(s, 'get_request', side_effect=baglanti):
+                c = HTTPConnection(*adres, timeout=3)
+                try:
+                    for yol, durum in beklenenler:
+                        with self.subTest(istemci=istemci, yol=yol):
+                            c.request('GET', yol, headers={
+                                'X-Forwarded-For': '127.0.0.1',
+                                'Forwarded': 'for=192.168.1.20',
+                            })
+                            r = c.getresponse()
+                            r.read()
+                            self.assertEqual(r.status, durum)
+                    if istemci == '192.168.1.21':
+                        c.request('POST', s.katil, json.dumps({'id': 'd'*32}),
+                                  {'Content-Type': 'application/json'})
+                        r = c.getresponse()
+                        self.assertEqual(r.status, 200)
+                        self.assertEqual(json.load(r), {'sira': 0, 'kod': SET[0]})
+                finally:
+                    c.close()
+
+        ozel = {
+            '/': 302,
+            '/ortak/': 200,
+            '/ortak/index.html': 200,
+            '/ortak/stil.css': 200,
+            '/veri/ureticiler.json': 200,
+            '/ortak/fonts/archivo.woff2': 200,
+            s.sahne: 200,
+            s.sahne + '/sonuc': 200,
+        }
+        erisim('192.168.1.21', [
+            *((yol, 404) for yol in ozel),
+            (s.katil, 200),
+            ('/stil.css', 200),
+            ('/veri.js', 200),
+            ('/karekod.js', 200),
+            ('/fonts/archivo.woff2', 200),
+        ])
+        erisim('192.168.1.20', ozel.items())
+
+    def test_fontlar_yalnizca_listelenen_yollardan_sunulur(self):
+        s = self.sunucu()
+        c = HTTPConnection(*s.server_address, timeout=3)
+        self.addCleanup(c.close)
+        for kok in ('/fonts/', '/ortak/fonts/'):
+            for ad in FONTLAR:
+                with self.subTest(yol=kok + ad):
+                    c.request('GET', kok + ad)
+                    r = c.getresponse()
+                    self.assertEqual(r.status, 200)
+                    self.assertEqual(r.getheader('Content-Type'), 'font/woff2')
+                    self.assertTrue(r.read().startswith(b'wOF2'))
+            c.request('GET', kok + '../stil.css')
+            r = c.getresponse()
+            r.read()
+            self.assertEqual(r.status, 404)
 
     def test_set_juri_setiyle_ayni(self):
         # YENİ: sunucudaki altı kod veri.js içindeki juriSeti ile aynı ve tek serideki numunelerden

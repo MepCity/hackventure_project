@@ -2,6 +2,10 @@
 
 **Canlı jüri için** Mac’te `Juri.command` dosyasını açın. Güvenilen bir Wi-Fi üzerinden 2’yi seçin ve Mac’in IP adresini kontrol edin. Açılan sekmede “Canlı jüriyi aç”a basın. Yalnız karekodu paylaşın. Önce iki telefonla oy verip sayacı doğrulayın. Prova oylarını temizlemek için Ctrl+C ile durdurup yeniden başlatın ve yeni karekodu kullanın. Ağ cihazlar arası erişime izin vermiyorsa güvenilen bir kişisel erişim noktası deneyin. Ticari akışı göstermek için “Uygulamaya dön”e basın. Aynı sunucuda kalın, IP veya port değişirse tarayıcı depolaması değişir.
 
+Canlı sunucuda ticari ekranlar ve sunum kontrolleri yalnız sunucu bilgisayarına açıktır. Ayrı bir statik önizleme çalışıyorsa sunumdan önce kapatın veya 127.0.0.1 ile sınırlayın. Yazı tipleri paketten yüklenir.
+
+Sonuçlar açılınca çizik boyu soldan sağa artar. Her daire bir Geçer, her baklava bir Kararsız, her kare bir Geçmez oyudur. Gri sütunda iki karşıt karar da verilmiştir. Beyaz çerçeve, Geçer ve Geçmez oranlarının birbirine en yakın olduğu örneği gösterir. Karşıt oy yoksa çerçeve gösterilmez.
+
 **Canlı jüri olmadan** statik prova için proje kökünde çalıştırın.
 
 ```sh

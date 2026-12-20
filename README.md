@@ -12,6 +12,10 @@ Tanımadığı üreticiye iş verecek alıcı ile üreticinin, **sipariş verilm
 
 Mac’te `Juri.command` dosyasını açın. 1 ile bilgisayarda prova yapın veya 2 ile güvenilir yerel ağda telefonlara açın. Bilgisayarın Wi-Fi adresini doğrulayın. Açılan özel sekmede **Canlı jüriyi aç** düğmesine basın. Katılımcılar yalnız sahnedeki karekodu okutur. **Örnek sahne** sekiz kurgusal katılımcıyı gösterir, oy toplamaz. Sunum sayfasının özel adresini paylaşmayın.
 
+Canlı sunucuda ticari ekranlar ve sunum kontrolleri yalnız sunucu bilgisayarına açıktır. Ayrı bir statik önizleme çalışıyorsa sunumdan önce kapatın veya 127.0.0.1 ile sınırlayın. Yazı tipleri paketten yüklenir.
+
+Sonuçlar açılınca çizik boyu soldan sağa artar. Her daire bir Geçer, her baklava bir Kararsız, her kare bir Geçmez oyudur. Gri sütunda iki karşıt karar da verilmiştir. Beyaz çerçeve, Geçer ve Geçmez oranlarının birbirine en yakın olduğu örneği gösterir. Karşıt oy yoksa çerçeve gösterilmez.
+
 Ticari prova aynı tarayıcıda iki rolle çalışır. Ürün ve üretici araması serbesttir. Kalite oturumu, protokol ve hafıza örnek ABS kapak çalışmasını gösterir. Bu numuneler gerçek üretici geçmişinden gelmez. Jüri sonuçları ticari kayıtlara yazılmaz.
 
 ## Yalnız statik uygulamayı çalıştırma

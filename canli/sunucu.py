@@ -22,7 +22,10 @@ ORTAK_DOSYALAR = {
     'karekod.js': 'text/javascript',
     'stil.css': 'text/css',
 }
+FONTLAR = ('archivo.woff2', 'newsreader.woff2', 'newsreader-italic.woff2')
 STATIK = {
+    **{kok + ad: (ORTAK / 'fonts' / ad, 'font/woff2')
+       for kok in ('/fonts/', '/ortak/fonts/') for ad in FONTLAR},
     **{'/ortak/' + ad: (ORTAK / ad, 'text/html') for ad in SAYFALAR},
     **{'/ortak/' + ad: (ORTAK / ad, tur) for ad, tur in ORTAK_DOSYALAR.items()},
     **{'/' + ad: (ORTAK / ad, tur) for ad, tur in ORTAK_DOSYALAR.items()},
@@ -34,6 +37,7 @@ KARAR = ('gecer', 'kararsiz', 'gecmez')
 
 
 class Sunucu(ThreadingHTTPServer):
+    request_queue_size = 128  # Varsayılan 5; aynı anda bağlanan telefonlar reddedilmesin.
     def __init__(self, adres):
         super().__init__(adres, Istek)
         self.katil = '/j/' + secrets.token_urlsafe(12)
@@ -53,7 +57,8 @@ class Istek(BaseHTTPRequestHandler):
         if not isinstance(veri, bytes):
             veri = json.dumps(veri).encode()
         self.send_response(kod)
-        self.send_header('Content-Type', tur + '; charset=utf-8')
+        icerik_turu = tur if tur == 'font/woff2' else tur + '; charset=utf-8'
+        self.send_header('Content-Type', icerik_turu)
         self.send_header('Content-Length', str(len(veri)))
         self.send_header('Cache-Control', 'no-store')
         self.send_header('Referrer-Policy', 'no-referrer')
@@ -62,11 +67,18 @@ class Istek(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(veri)
 
+    def sunucu_bilgisayari(self):
+        istemci = ipaddress.ip_address(self.client_address[0])
+        return istemci.is_loopback or istemci == ipaddress.ip_address(self.server.server_address[0])
+
     def do_GET(self):
         s = self.server
+        yol = self.path.partition('?')[0]
+        if yol == '/' or yol.startswith(('/ortak/', '/veri/', '/s/')):
+            if not self.sunucu_bilgisayari():
+                return self.yanit({}, 404)
         if self.path in (s.katil, s.sahne):
             return self.yanit((DIZIN / 'demo.html').read_bytes(), tur='text/html')
-        yol = self.path.partition('?')[0]
         if yol == '/':
             return self.yanit(b'', 302, 'text/html', konum='/ortak/')
         if yol in STATIK:
