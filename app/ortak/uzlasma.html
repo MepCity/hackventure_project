@@ -19,6 +19,7 @@
     <p id="altBaslik"></p>
   </header>
 
+  <p class="durum-satiri" id="verimlilik" aria-live="polite" hidden></p>
   <p class="durum-satiri" id="kumeNotu" hidden></p>
 
   <ol class="uzlasma-seridi" id="serit" aria-label="Gri bölgedeki numuneler"></ol>
@@ -71,7 +72,7 @@
   surecCiz();
 
   window.addEventListener("storage", e => {
-    if (AKIS.kararDegisikligi(e)) location.reload();
+    if (AKIS.kararDegisikligi(e) || e.key === AKIS.onek + "uzlasma") location.reload();
   });
   if (AKIS.ureticiKararDurumu().durum === "bekliyor") {
     el("serit").hidden = true;
@@ -83,28 +84,42 @@
     return;
   }
 
-  /* Görüşülecek numuneler: sahnenin 2. durumundaki gri bölge (bu cihazın kararları dahil) */
+
+  const baglam = AKIS.kararBaglami();
   const K = AKIS.uzlasmaKumesi();
   const t = K.tur;
-  const kume = K.kume;
-  const eski = AKIS.uzlasma();
+  const gruplar = ORTAK.kusurGruplari(t);
+  // Görünüm gruplu, kayıt sırası önceki oturumlarla aynı.
+  const kume = gruplar.flatMap(g => g.numuneler.map(n => n.kod)).filter(k => K.kume.includes(k));
+  const eski = AKIS.uygunUzlasma(K.kume);
   const kararlar = {};
   if (eski) kume.forEach(k => { if (eski.kararlar[k]) kararlar[k] = eski.kararlar[k]; });
 
-  el("altBaslik").textContent = (K.neden === "gri" ? "" : "Bu kararlardan tek bir sınır çıkmadı. ") +
+  el("altBaslik").textContent = "Kusurlar kendi türü ve bölgesi içinde değerlendirilir. " +
     "Farklı karar verilen veya kararsız kalınan " + kume.length + " numuneyi birlikte görüşün.";
 
+  function ozetle() {
+    el("verimlilik").textContent = AKIS.verimlilikMetni(t);
+    el("verimlilik").hidden = false;
+  }
+  ozetle();
   if (!kume.length) {
     el("duzen").hidden = true;
     el("serit").hidden = true;
-    el("altBaslik").textContent = "İki tarafın sınırı aynı yerde; görüşülecek numune yok. Protokol iki tarafın ortak kararlarından hazırlanır.";
+    el("altBaslik").textContent = "Protokol iki tarafın ortak kararlarından hazırlanır.";
     el("kumeNotu").hidden = false;
     el("kumeNotu").innerHTML = '<a class="birincil" href="protokol.html">Protokolü aç</a>';
     return;
   }
 
   function kaydet() {
-    AKIS.yaz("uzlasma", { kume, kararlar, tarih: AKIS.bugun(), tamam: kume.every(k => kararlar[k]) });
+    if (baglam !== AKIS.kararBaglami() || AKIS.ureticiKararDurumu().durum !== "gercek") {
+      location.reload();
+      return false;
+    }
+    const yazildi = AKIS.yaz("uzlasma", { kume: K.kume, kararlar, tarih: AKIS.bugun(), tamam: kume.every(k => kararlar[k]) });
+    if (yazildi) ozetle();
+    return yazildi;
   }
 
   const ad = { gecer: "geçer", gecmez: "geçmez", acik: "açık" };
@@ -140,7 +155,10 @@
 
     el("gorsel").innerHTML = ORTAK.gorselHTML(n);
     el("kod").textContent = n.kod;
-    el("sira").textContent = "Gri bölgede " + (j + 1) + " / " + kume.length + "; kusur şiddeti sırası " + n.siddet + " / " + t.sira.length;
+    const grup = gruplar.find(g => g.numuneler.includes(n));
+    el("sira").textContent = (j + 1) + " / " + kume.length + " · " + grup.ad +
+      (grup.numuneler.length === 1 ? " · Tek numune, sınır yok" :
+        " · Alıcı: " + ORTAK.sinirMetni(grup.alici) + " · Üretici: " + ORTAK.sinirMetni(grup.uretici));
     el("sema").innerHTML = ORTAK.bolgeSemasi(n.bolge);
     el("kusur").innerHTML = ORTAK.turAdi[n.tur].charAt(0).toLocaleUpperCase("tr") + ORTAK.turAdi[n.tur].slice(1) + ", " + kac(n.olcu) +
       '<span>' + kac(n.aciklama) + '. ' + n.bolge + ' bölgesi, ' + ORTAK.bolgeAdi[n.bolge] + '.</span>';
@@ -206,7 +224,7 @@
   el("onceki").addEventListener("click", () => git(j - 1));
   el("sonraki").addEventListener("click", () => {
     if (j < kume.length - 1) return git(j + 1);
-    kaydet();
+    if (!kaydet()) return;
     location.href = "protokol.html";
   });
   el("serit").addEventListener("click", e => {

@@ -72,8 +72,14 @@
   const juri = !uretici && parametre.has("juri");
   const kim = uretici ? (AKIS.ureticiKim() || AKIS.varsayilanUretici) : null;
   const oturum = AKIS.oturumUreticisi();
+  const baglam = AKIS.kararBaglami();
+  const kimDegisti = () => uretici && kim !== (AKIS.ureticiKim() || AKIS.varsayilanUretici);
+  const gecersiz = () => !juri && (kimDegisti() || baglam !== AKIS.kararBaglami());
   if (!juri && (!oturum || (uretici && kim !== oturum))) {
 
+    window.addEventListener("storage", e => {
+      if (AKIS.kararDegisikligi(e) || kimDegisti()) location.reload();
+    });
     document.body.innerHTML = '<p class="aciklama">Önce seçili üreticiyle oturum açın. <a class="bag" href="ureticiler.html">Üreticiler</a></p>';
     return;
   }
@@ -177,13 +183,15 @@
 
   /* Öbür taraf başka sekmede bitirirse bitiş ekranının metni ve "Sonuçları gör" yenilenir */
   window.addEventListener("storage", e => {
+    if (kimDegisti()) return location.reload();
     if (juri || !AKIS.kararDegisikligi(e)) return;
-    if (oturum !== AKIS.oturumUreticisi() || e.key === AKIS.onek + "talep" ||
+    if (gecersiz() || e.key === null ||
         e.key === (uretici ? AKIS.ureticiAnahtar.kararlar : ORTAK.depoAnahtari)) location.reload();
     else if (!el("bitis").hidden) bitir(true);
   });
 
   el("yeniden").addEventListener("click", () => {
+    if (gecersiz()) return location.reload();
     sil();
     kararlar = {};
     sira = 0;
@@ -195,7 +203,7 @@
   });
 
   function kararVer(karar) {
-    if (!juri && oturum !== AKIS.oturumUreticisi()) return location.reload();
+    if (gecersiz()) return location.reload();
     if (mesgul || kilit || sira < 0 || sira >= set.length) return;
     mesgul = true;
     /* Çift dokunuşun sıradaki numuneye karar yazmasını önler (hareket azaltılmışken de) */

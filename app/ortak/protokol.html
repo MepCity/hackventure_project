@@ -153,9 +153,9 @@
     const uz = H.uzlasma;
     el("refGiris").textContent = "Alıcı ve üreticinin ortak kararları referans alınır. " +
       (Object.keys(uz.kararlar).length ? "Uzlaşma tarihi " + uz.tarih + ". " : "") +
-      "Açık kalan numune sayısı " + H.acik.length + ".";
+      AKIS.verimlilikMetni(t);
   } else {
-    el("refGiris").textContent = "Sınır numuneleri ikinci tur kararlarından alınmıştır (üretici ve " + katilimci +
+    el("refGiris").textContent = "Örnek veri. Sınır numuneleri ikinci tur kararlarından alınmıştır (üretici ve " + katilimci +
       " katılımcı). Yalnız iki tarafın da aynı kararı verdiği numuneler referans olur.";
   }
 
@@ -190,15 +190,15 @@
     '</div>';
 
   /* Uzlaşılan kararlar şiddet sırasıyla çelişirse "ve daha hafifleri" denmez (yapay sınır yok) */
-  el("referanslar").innerHTML = H.sinirYok
-    ? '<p class="bos-not">Bu turun kararlarından taraflardan biri için tek bir sınır çıkmadığından referans görsel seçilmedi.</p>'
-    : (H.sirasiz
-      ? '<p class="bos-not">Uzlaşılan kararlardan tek bir sınır çıkmıyor: ' + H.celiski.gecmez + ' geçmez, daha ağır ' + H.celiski.gecer +
-        ' geçer. Referanslar yalnız kendileri için geçerlidir; koşullar maddelerde yazılıdır.</p>' +
-        grup("gecer", "GEÇER örnekleri", "Bu görseller kabul edilir.", H.gecer) +
-        grup("gecmez", "GEÇMEZ örnekleri", "Bu görseller reddedilir.", H.gecmez)
+  el("referanslar").innerHTML = uzlasmadan
+    ? (H.gecer.length
+      ? grup("gecer", "GEÇER", "Aynı kusur ve bölgedeki en büyük kabul ölçüsü.", H.gecer) +
+        grup("gecmez", "GEÇMEZ", "Aynı gruptaki en küçük ret ölçüsü. Ara değerler denenmedi.", H.gecmez)
+      : '<p class="bos-not">Sınır belirlemek için tutarlı kabul ve ret ölçüleri yok.</p>')
+    : H.sinirYok
+      ? '<p class="bos-not">Bu turun kararlarından taraflardan biri için tek bir sınır çıkmadığından referans görsel seçilmedi.</p>'
       : grup("gecer", "GEÇER sınırı", "Bu görseller ve daha hafifleri kabul edilir.", H.gecer) +
-        grup("gecmez", "GEÇMEZ sınırı", "Bu görseller ve daha ağırları reddedilir.", H.gecmez));
+        grup("gecmez", "GEÇMEZ sınırı", "Bu görseller ve daha ağırları reddedilir.", H.gecmez);
 
   /* 2. Koşullar: metin taraflarca yazılır ya da uzlaşma kararından üretilir;
    * atıflar hesaplanır (R: referans, U: açık uyuşmazlık) */
@@ -216,7 +216,7 @@
   if (H.acik.length) {
     el("uyusmazliklar").innerHTML =
       '<table class="tablo-cizgili uyusmazlik"><thead><tr>' +
-        '<th>No</th><th>Numune</th><th>Kusur ve bölge</th><th>Üretici</th><th>Alıcı çoğunluğu</th><th>Sonraki adım</th>' +
+        '<th>No</th><th>Numune</th><th>Kusur ve bölge</th><th>Üretici</th><th>' + (sahne ? 'Alıcı çoğunluğu' : 'Alıcı') + '</th><th>Sonraki adım</th>' +
       '</tr></thead><tbody>' +
       H.acik.map(o => {
         const n = o.n, s = o.sayim;
@@ -225,15 +225,15 @@
           '<td class="kucuk-gorsel">' + ORTAK.gorselHTML(n) + '<span class="es">' + n.kod + '</span></td>' +
           '<td>' + buyukHarf(ORTAK.turAdi[n.tur]) + ', ' + kac(n.olcu) + '. ' + kac(n.aciklama) + '. ' + n.bolge + ', ' + ORTAK.bolgeAdi[n.bolge] + '.</td>' +
           '<td>' + (o.uretici ? kararYazi(o.uretici) : 'karar yok') + '</td>' +
-          '<td>' + (s.sonuc ? kararYazi(s.sonuc) : 'karar yok') + '<br>' +
-            s.gecer + ' geçer, ' + s.kararsiz + ' kararsız, ' + s.gecmez + ' geçmez</td>' +
+          '<td>' + (s.sonuc ? kararYazi(s.sonuc) : 'karar yok') +
+            (sahne ? '<br>' + s.gecer + ' geçer, ' + s.kararsiz + ' kararsız, ' + s.gecmez + ' geçmez' : '') + '</td>' +
           '<td>' + (uzlasmadan ? (o.ortak && o.ortak.bos ? 'Uzlaşmada görüşülmedi. ' : 'Uzlaşmada açık bırakıldı. ') : '') +
             kac(P.uyusmazlikAdimi) + ' Sonuç Rev. ' + H.sonrakiRev + ' ile işlenecek.</td>' +
         '</tr>';
       }).join("") +
       '</tbody></table>';
   } else if (uzlasmadan) {
-    el("uyusmazliklar").innerHTML = '<p class="bos-not">Açık uyuşmazlık yok: gri bölgedeki ' + H.uzlasma.kume.length + ' numunenin hepsine uzlaşmada ortak karar verildi.</p>';
+    el("uyusmazliklar").innerHTML = '<p class="bos-not">Açık uyuşmazlık yok.</p>';
   } else if (t.gri) {
     el("uyusmazliklar").innerHTML = '<p class="bos-not">Açık uyuşmazlık yok: iki tarafın sınırı aynı yerde.</p>';
   } else {

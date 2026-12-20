@@ -89,7 +89,7 @@
       '<div><span>Üretici</span><b>' + kac(ad) + '</b></div>' +
       '<div><span>Parça</span><b>' + kac(talep.urun) + '</b></div>' +
       '<div><span>Adet</span><b>' + AKIS.sayi(talep.adet) + '</b></div>' +
-      '<div><span>Kalite protokolü</span><b>' + kac(P.belgeNo + " Rev. " + H.revizyon) + '</b></div>';
+      '<div><span>Kalite protokolü</span><b>' + (H ? kac(P.belgeNo + " Rev. " + H.revizyon) : "Değerlendirme bekleniyor") + '</b></div>';
     const kisa = uretici ? uretici.ad : "üretici";
     el("gizlilik").innerHTML = '<b>Bu kayıt yalnız iki tarafa görünür:</b> ' + kac(AKIS.alici.ad) + ' ve ' + kac(kisa) +
       '. Eşleştirmeyi etkilemez; üretici aramasında, sıralamada ya da puan olarak hiçbir yerde kullanılmaz.';

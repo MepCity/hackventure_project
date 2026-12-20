@@ -457,6 +457,17 @@ button { font: inherit; color: inherit; }
 .etiketler .h-sayi { align-items: flex-end; font-size: 18px; color: var(--soluk); }
 
 .kolonlar { position: relative; }
+#gruplar:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 24px;
+  font-size: 19px;
+  line-height: 1.25;
+}
+#gruplar > div { border-top: 1px solid var(--soluk); padding-top: 5px; }
+#gruplar > div > div { white-space: pre-line; color: var(--soluk); }
+.akis-kipi .sahne .h-bant-alt { height: 6px; }
+.akis-kipi .sahne .h-ust { height: 24px; }
 .sutunlar {
   position: relative;
   z-index: 1;

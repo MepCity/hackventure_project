@@ -35,6 +35,7 @@
         </div>
       </div>
       <div class="sutunlar" id="sutunlar"></div>
+      <div id="gruplar" hidden></div>
       <div class="katman ust" aria-hidden="true">
         <div class="cizgi uretici sag" id="cizgiU" hidden>
           <div class="cizgi-etiket">Üretici sınırı<small>buraya kadar geçer</small></div>
@@ -108,8 +109,9 @@
   const juriAdresi = new URL("degerlendirme.html?juri", location.href).href;
   if (!sahneKipi) {
     document.getElementById("karekod").hidden = true;
-    document.querySelector("#cizgiA small").textContent = "alıcı buraya kadar geçer dedi";
-    document.querySelector(".cizgi-ornek.kesik").parentElement.lastChild.textContent = "alıcı sınırı";
+    document.querySelector(".yonerge").hidden = true;
+    document.querySelector(".cizgi-ornek").parentElement.parentElement.textContent =
+      "Sınırlar yalnız aynı kusur ve yüzeyde gözlenen ölçülerdir. Ara değerler denenmedi.";
   } else document.getElementById("karekod").innerHTML = KAREKOD.svg(juriAdresi, { duzey: "M", etiket: "Karekod: " + juriAdresi });
 
   /* stil.css ile aynı ölçüler: --sutun ve --ara */
@@ -119,7 +121,7 @@
 
   const el = id => document.getElementById(id);
   const sahne = el("sahne");
-  const sira = ORTAK.sirali();
+  const sira = sahneKipi ? ORTAK.sirali() : VERI.numuneler;
   const U = VERI.urun;
 
   const BASLIK = {
@@ -141,6 +143,11 @@
     '</div>'
   ).join("");
   const sutunlar = Array.from(document.querySelectorAll(".sutun"));
+
+  if (!sahneKipi) {
+    const sirali = ORTAK.numuneGruplari(sira).flatMap(g => g.numuneler);
+    sirali.forEach(n => el("sutunlar").append(sutunlar[sira.indexOf(n)]));
+  }
 
   function isaret(k, durum) {
     if (!k) return '<span class="isaret yok" aria-hidden="true"></span><span class="gizli-metin">karar yok</span>';
@@ -180,6 +187,7 @@
     el("durumBaslik").textContent = BASLIK[durum][0];
     let alt = BASLIK[durum][1];
     if (sahneKipi) alt = "Jüri sunumu · Örnek veri. " + alt;
+    if (!sahneKipi && acik) alt = AKIS.verimlilikMetni(ilk);
     if (kilit) alt = (ureticiKaydi && ureticiKaydi.tamam ? "Üretici kararlarını verdi. " : "") +
       "Sonuçlar iki taraf da 12 numuneyi tamamlayınca açılır.";
     el("durumAlt").textContent = alt;
@@ -188,8 +196,9 @@
 
     /* Etiket sütunu */
     let e = '<div class="h-ust"></div>' +
+      (!sahneKipi ? '<div class="h-gorsel">Kusur türü<br>ve bölge</div>' :
       '<div class="h-gorsel"><span class="siddet-yonu">Kusur şiddeti</span>' +
-        '<span class="siddet-alt">hafiften ağıra,<br>soldan sağa</span></div>' +
+        '<span class="siddet-alt">hafiften ağıra,<br>soldan sağa</span></div>') +
       '<div class="h-kunye"></div>' +
       '<div class="h-uretici">Üretici' + ((durum === 1 && ureticiKaydi) || (durum === 2 && veri.ureticiGercek)
         ? '<span class="not">' + ORTAK.kacis(ureticiKaydi.uretici) + '</span>' : '') + '</div>' +
@@ -197,7 +206,7 @@
     satirlar.forEach(k => {
       let not = "";
       if (k.cihaz) not = '<span class="not">' + (k.ikinciTurdaYok ? "2. turda yok" : "bu cihaz") + '</span>';
-      else if (acik && !k.sinir.tutarli) not = '<span class="not">tutarsız</span>';
+      else if (sahneKipi && acik && !k.sinir.tutarli) not = '<span class="not">tutarsız</span>';
       e += '<div class="h-satir' + (k.cihaz ? " cihaz-satiri" : "") + '">' + k.ad + not + '</div>';
     });
     e += '<div class="h-sayi">' + (acik ? "Geçer diyen" : "Gelen karar") + '</div>' +
@@ -220,6 +229,41 @@
       sutunlar[i].classList.toggle("disarida", disarida);
     });
 
+    if (!sahneKipi) {
+      const gruplar = el("gruplar");
+      gruplar.hidden = !acik;
+      gruplar.replaceChildren();
+      el("ozet").textContent = alt;
+      if (acik) {
+        for (const g of ORTAK.kusurGruplari(veri)) {
+          const satir = document.createElement("div");
+          satir.textContent = g.ad + " · " + g.numuneler.map(n => n.kod).join(", ");
+          const karar = document.createElement("div");
+          karar.textContent = g.numuneler.length === 1 ? "Tek numune, sınır yok" :
+            "Alıcı: " + ORTAK.sinirMetni(g.alici) + "\nÜretici: " + ORTAK.sinirMetni(g.uretici);
+          satir.append(karar);
+          gruplar.append(satir);
+        }
+      }
+    } else {
+      sahneSinirlari(veri, acik, gri, ilk);
+    }
+
+    document.querySelectorAll(".durumlar button").forEach(b => {
+      if (Number(b.dataset.durum) === durum) b.setAttribute("aria-current", "step");
+      else b.removeAttribute("aria-current");
+      b.hidden = !sahneKipi && b.dataset.durum === "3";
+      b.disabled = b.hidden || (kilit && b.dataset.durum !== "1");
+    });
+
+    /* Akışta: kararlar açılınca uzlaşmaya geçilebilir */
+    const ileri = document.getElementById("surecIleri");
+    if (ileri) ileri.hidden = !kilit && durum === 1;
+
+    history.replaceState(null, "", "#" + durum);
+  }
+
+  function sahneSinirlari(veri, acik, gri, ilk) {
     /* Sınır çizgileri (uzatma çizgileri) */
     const u = veri.ureticiSinir, a = veri.aliciSinir;
     const cizgiU = el("cizgiU"), cizgiA = el("cizgiA");
@@ -268,19 +312,6 @@
     if (acik && !u.tutarli) dip.unshift("Üretici: " + sira[u.gecmez].kod + " için geçmez, daha ağır " + sira[u.gecer].kod + " için geçer demiş.");
     el("dipnot").hidden = dip.length === 0;
     el("dipnot").textContent = dip.join(" ") + (dip.length ? " Bu kararlardan tek bir sınır çıkmıyor." : "");
-
-    document.querySelectorAll(".durumlar button").forEach(b => {
-      if (Number(b.dataset.durum) === durum) b.setAttribute("aria-current", "step");
-      else b.removeAttribute("aria-current");
-      b.hidden = !sahneKipi && b.dataset.durum === "3";
-      b.disabled = b.hidden || (kilit && b.dataset.durum !== "1");
-    });
-
-    /* Akışta: kararlar açılınca uzlaşmaya geçilebilir */
-    const ileri = document.getElementById("surecIleri");
-    if (ileri) ileri.hidden = !kilit && durum === 1;
-
-    history.replaceState(null, "", "#" + durum);
   }
 
   function git(yeni) {
@@ -301,7 +332,7 @@
   /* Telefon ya da üretici görünümü aynı tarayıcıda başka sekmede karar verirse
    * sayaç, işaretler ve kilit yenilenir */
   window.addEventListener("storage", e => {
-    if (sahneKipi ? (e.key === null || e.key === ORTAK.juriAnahtari) : AKIS.kararDegisikligi(e)) ciz(durum, durum);
+    if (sahneKipi ? (e.key === null || e.key === ORTAK.juriAnahtari) : AKIS.kararDegisikligi(e) || e.key === AKIS.onek + "uzlasma") ciz(durum, durum);
   });
 
   /* 1920×1080 tuvali pencereye sığdır */
