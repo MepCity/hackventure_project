@@ -49,7 +49,7 @@
     <figure class="karekod-alani">
       <div class="karekod-kutu" id="karekod"></div>
       <figcaption>
-        Ekipten başkaları telefonla katılabilir: karekodu okutup altı numunelik jüri setine karar verirler.
+        Karekod yalnızca altı numunelik jüri provasını açar. Oylar bu oturuma katılmaz ve cihazlar arasında paylaşılmaz.
         <span class="adres" id="adres"></span>
         <span id="yerelNot" hidden>Bu adres yalnız bu bilgisayarda açılır. Telefonla okutmak için sayfayı ağdaki adresiyle açın.</span>
       </figcaption>
@@ -145,7 +145,7 @@
     if (!s) { p.textContent = ""; return; }
     if (k && k.uretici === s.id && k.tamam) p.textContent = "Üretici tarafı: " + s.id + " 12 numunenin hepsine karar verdi. Kararları, siz de bitirince sonuçlarda görünür.";
     else if (k && k.uretici === s.id && k.adet) p.textContent = "Üretici tarafı: " + s.id + " üretici görünümünde değerlendiriyor, " + k.adet + " / 12.";
-    else p.textContent = "Üretici tarafı: üretici görünümünde henüz karar yok. Bitirilmezse sonuçlarda üretici satırı örnek veridir.";
+    else p.textContent = "Üretici tarafı: üretici görünümünde henüz karar yok. Sonuçlar iki taraf da bitirince açılır.";
   }
   ilerlemeCiz();
   window.addEventListener("storage", e => {

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c1d1f">
+<title>Kör değerlendirme</title>
+<link rel="stylesheet" href="/stil.css">
+<style>
+#panel {padding:3vw}
+#qr svg {width:min(26vw,32vh);height:auto;float:right}
+#matris {clear:both;display:grid;grid-template-columns:repeat(6,1fr);gap:1vw;padding-top:2vh}
+#matris .gorsel {height:24vh}
+#panel button, #tekrar {min-height:48px;padding:10px;background:var(--metin);color:var(--zemin-derin)}
+#durum {padding:12px}
+#durum:empty {display:none}
+@media(max-width:800px){#matris{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body class="telefon-govde">
+<main class="telefon">
+  <div id="durum" role="status"></div>
+  <button hidden id="tekrar">Tekrar dene</button>
+
+  <section hidden class="degerlendirme" id="degerlendirme" aria-labelledby="kod">
+    <header class="ust-serit">
+      <h1 class="kod" id="kod">N-00</h1>
+      <p class="sira" aria-live="polite"><span class="gizli-metin">Sıra </span><b id="sira">01</b> / <span id="toplam">06</span></p>
+    </header>
+
+    <div class="gorsel-alani" id="gorselAlani" role="button" tabindex="0" aria-pressed="false"
+         aria-label="Görseli yakınlaştır">
+      <div class="gorsel-ic" id="gorselIc"></div>
+    </div>
+
+    <div class="kunye">
+      <div id="sema"></div>
+      <p>
+        <span class="bolge-ad" id="bolgeAd">A bölgesi</span>
+        <span class="bolge-aciklama" id="bolgeAciklama">görünen ön yüz</span>
+      </p>
+    </div>
+    <p class="ipucu">Yakınlaştırmak için görsele dokunun.</p>
+
+    <p class="soru" id="soru">Jüri üyesi olarak karar verin: bu numune geçer mi?</p>
+
+    <div class="kararlar" role="group" aria-labelledby="soru">
+      <button type="button" class="karar gecer" data-karar="gecer"><span class="isaret gecer" aria-hidden="true"></span>GEÇER</button>
+      <button type="button" class="karar kararsiz" data-karar="kararsiz"><span class="isaret kararsiz" aria-hidden="true"></span>KARARSIZ</button>
+      <button type="button" class="karar gecmez" data-karar="gecmez"><span class="isaret gecmez" aria-hidden="true"></span>GEÇMEZ</button>
+    </div>
+  </section>
+</main>
+<section hidden id="panel">
+  <div id="qr"></div>
+  <h1>Canlı jüri</h1>
+  <p id="adres"></p>
+  <p id="sayac" role="status"></p>
+  <button id="ac">Sonuçları göster</button>
+  <div hidden id="sonuc">
+    <p>Yalnızca canlı oylar · Üretici kararı örnektir ve sayıma girmez.</p>
+    <div id="matris"></div>
+  </div>
+</section>
+<script src="/veri.js"></script>
+<script src="/karekod.js"></script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const yol = location.pathname;
+const hata = "Bağlantı kurulamadı. Ağı ve oturum adresini kontrol edin.";
+async function istek(adres, veri) {
+  const kontrol = new AbortController();
+  const sure = setTimeout(() => kontrol.abort(), 5000);
+  try {
+    const cevap = await fetch(adres, {
+      signal: kontrol.signal,
+      ...(veri && {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(veri)})
+    });
+    if (!cevap.ok) throw new Error();
+    return await cevap.json();
+  } finally { clearTimeout(sure); }
+}
+
+function sahne() {
+  document.body.className = "";
+  document.querySelector("main").hidden = true;
+  el("panel").hidden = false;
+  el("ac").onclick = () => {
+    el("sonuc").hidden = !el("sonuc").hidden;
+    el("ac").textContent = el("sonuc").hidden ? "Sonuçları göster" : "Sonuçları gizle";
+  };
+  const ad = {gecer:"Geçer", kararsiz:"Kararsız", gecmez:"Geçmez"};
+  async function yenile() {
+    try {
+      const d = await istek(yol + "/sonuc");
+      if (!el("qr").firstChild) {
+        const adres = location.origin + d.yol;
+        el("adres").textContent = adres;
+        el("qr").innerHTML = KAREKOD.svg(adres, {duzey:"M"});
+        el("matris").innerHTML = VERI.juriSeti.map(k =>
+          '<section><h2>'+k+'</h2>'+ORTAK.gorselHTML(ORTAK.numune(k))+
+          '<p id="'+k+'"></p>Örnek üretici · '+ad[VERI.uretici[k]]+'</section>'
+        ).join("");
+      }
+      for (const k of VERI.juriSeti) {
+        const [g,b,x] = d.sayim[k];
+        el(k).innerHTML = "Geçer "+g+"<br>Kararsız "+b+"<br>Geçmez "+x;
+      }
+      el("sayac").textContent = d.adet+" katılımcı · "+d.biten+" kişi tamamladı";
+      el("matris").hidden = false;
+    } catch {
+      el("sayac").textContent = hata+" Yeniden deneniyor.";
+      el("matris").hidden = true;
+    }
+    setTimeout(yenile, 1200);
+  }
+  yenile();
+}
+
+function telefon() {
+  const anahtar = "juri."+yol;
+  let id;
+  try {
+    id = localStorage.getItem(anahtar) || Array.from(crypto.getRandomValues(new Uint8Array(16)),
+      b => b.toString(16).padStart(2,"0")).join("");
+    localStorage.setItem(anahtar,id);
+  } catch {
+    el("durum").textContent = "Anonim katılım için tarayıcı depolamasına izin verin.";
+    return;
+  }
+  const alan = el("gorselAlani");
+  alan.onclick = () => alan.setAttribute("aria-pressed", alan.getAttribute("aria-pressed") !== "true");
+  alan.onkeydown = e => {
+    if (["Enter"," "].includes(e.key)) { e.preventDefault(); alan.click(); }
+  };
+  const dugmeler = document.querySelectorAll(".karar");
+  async function kaydet(oy) {
+    dugmeler.forEach(b => b.disabled = true);
+    el("tekrar").hidden = true;
+    el("durum").textContent = "Bağlanıyor…";
+    let d;
+    try { d = await istek(yol, {id,...oy}); }
+    catch {
+      el("durum").textContent = hata + (oy ? " Kayıt doğrulanamadı." : "");
+      el("tekrar").hidden = false;
+      el("tekrar").onclick = () => kaydet(oy);
+      return;
+    }
+    el("degerlendirme").hidden = !d.kod;
+    if (!d.kod) {
+      el("durum").textContent = "Kararlarınız kaydedildi. Sonuçlar sahne ekranında.";
+      return;
+    }
+    el("durum").textContent = "";
+    const n = ORTAK.numune(d.kod);
+    el("kod").textContent = n.kod;
+    el("sira").textContent = String(d.sira+1).padStart(2,"0");
+    el("bolgeAd").textContent = n.bolge+" bölgesi";
+    el("bolgeAciklama").textContent = ORTAK.bolgeAdi[n.bolge];
+    el("sema").innerHTML = ORTAK.bolgeSemasi(n.bolge);
+    el("gorselIc").innerHTML = ORTAK.gorselHTML(n,{kor:true});
+    alan.setAttribute("aria-pressed","false");
+    setTimeout(() => dugmeler.forEach(b => {
+      b.onclick = () => kaydet({kod:n.kod, karar:b.dataset.karar});
+      b.disabled = false;
+    }), 350);
+  }
+  kaydet();
+}
+if (yol.startsWith("/s/")) sahne(); else telefon();
+</script>
+</body>
+</html>

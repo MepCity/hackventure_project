@@ -21,6 +21,7 @@ function ac(sayfa) {
     .replace(/<script src="([^"]+)"><\/script>/g, (m, f) => '<script>' + fs.readFileSync(path.join(APP, 'ortak', f), 'utf8').replace(/<\/script/g, '<\\/script') + '</script>');
   const dom = new JSDOM(html, { url, runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
+      w.TextEncoder = TextEncoder; // Karekod için tarayıcıdaki UTF-8 kodlayıcısı
       Object.keys(depo).forEach(k => w.localStorage.setItem(k, depo[k]));
       w.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
       w.fetch = u => { const p = path.join(APP, 'ortak', u.split('?')[0]); return Promise.resolve({ ok: true, json: () => Promise.resolve(JSON.parse(fs.readFileSync(p, 'utf8'))) }); };
@@ -247,11 +248,10 @@ const temizMi = d => !/undefined|NaN|\[object Object\]/.test(govde(d));
   ok(!doc.querySelector('.sutun .h-uretici .isaret.gecer, .sutun .h-uretici .isaret.gecmez'), '1. durumda üretici kararı görünmez');
   kapat(A);
   A = await ac('uzlasma.html');
-  ok(A.window.document.getElementById('duzen').hidden && /Uzlaşma, siz de 12 numuneye karar verince açılır/.test(metin(A, '#altBaslik')), 'uzlaşma kilitli: ' + metin(A, '#altBaslik'));
+  ok(A.window.document.getElementById('duzen').hidden && /Uzlaşma iki taraf da 12 numuneye karar verince açılır/.test(metin(A, '#altBaslik')), 'uzlaşma kilitli: ' + metin(A, '#altBaslik'));
   kapat(A);
   A = await ac('protokol.html');
-  ok(/belge onları kullanmaz/.test(metin(A, '.protokol-ekran-notu')) && !/Dorvanta/.test('') , 'protokol: ekran notu');
-  ok(/Dorvanta Plastik/.test(metin(A, '.antet')) && temizMi(A), 'protokol: antette U-09, temiz');
+  ok(/iki taraf da/.test(metin(A, '.protokol-ekran-notu')) && !A.window.document.querySelector('.sayfa'), 'kilitliyken örnek protokol gösterilmez');
   kapat(A);
   d = await ac('gri-bolge.html?sahne#2');
   ok(d.window.document.getElementById('sahne').dataset.durum === '2' && !/U-09/.test(metin(d, '.etiketler .h-uretici')), 'sahne kipi kilitlenmez; bekliyorken üretici satırı örnek veri');
@@ -266,20 +266,25 @@ const temizMi = d => !/undefined|NaN|\[object Object\]/.test(govde(d));
   // üretici sekmesi canlı: "Sonuçları gör" açılır
   esitle(A, ureticiSekme);
   ok(/Alıcı da bitirdi/.test(metin(ureticiSekme, '#bitisMetin')) && !ureticiSekme.window.document.getElementById('sonuclar').hidden &&
-    ureticiSekme.window.document.getElementById('sonuclar').getAttribute('href') === 'gri-bolge.html?sahne#2', 'üretici bitişi (canlı): "Sonuçları gör" sahneye');
+    ureticiSekme.window.document.getElementById('sonuclar').getAttribute('href') === 'gri-bolge.html#2', 'üretici bitişi ticari sonuca gider');
   kapat(A);
 
   A = await ac('gri-bolge.html#2'); doc = A.window.document;
   ok(doc.getElementById('sahne').dataset.durum === '2', 'sahne 2. durum açıldı');
-  const ureticiIsaret = [...doc.querySelectorAll('.sutun .h-uretici .isaret')].map(e => e.classList[1]);
+  const ureticiIsaret = [...doc.querySelectorAll('.sutun')].sort((a,b)=>a.dataset.i-b.dataset.i).map(e => e.querySelector('.h-uretici .isaret').classList[1]);
   ok(ureticiIsaret.join() === 'gecer,gecer,gecer,gecer,gecer,gecer,gecmez,gecmez,gecmez,gecmez,gecmez,gecmez', 'üretici satırı gerçek kararlar (6 geçer)');
   ok(/U-09/.test(metin(A, '.etiketler .h-uretici')), 'üretici etiketi U-09');
-  ok(doc.getElementById('cizgiU').style.transform === 'translateX(813px)', 'üretici çizgisi 6. numuneden sonra: ' + doc.getElementById('cizgiU').style.transform);
+  ok(doc.getElementById('cizgiU').hidden && doc.getElementById('cizgiA').hidden, 'genel sınır çizilmez');
   console.log('     özet:', metin(A, '#ozet'), '| alıcı çizgisi', doc.getElementById('cizgiA').style.transform);
-  ok(/Gri bölge 2 numune: N-05 ile N-06 arası/.test(metin(A, '#ozet')), 'gri bölge N-05…N-06');
+  ok(/N-01, N-08/.test(metin(A, '#gruplar')) && /2 uyuşmazlık/.test(metin(A, '#ozet')), 'grup ve uyuşmazlık özeti');
+  ok(/2 uyuşmazlık · 0 çözüldü · 2 açık · Çözüm oranı %0/.test(metin(A, '#durumAlt')), 'gri bölge ilk uyuşmazlıkları gösterir');
   tus(A, '3');
-  ok(doc.getElementById('sahne').dataset.durum === '3' && !/U-09/.test(metin(A, '.etiketler .h-uretici')) &&
-    [...doc.querySelectorAll('.sutun .h-uretici .isaret')].filter(e => e.classList.contains('gecer')).length === 6, '3. durum örnek ikinci tur (etiketsiz)');
+  ok(doc.getElementById('sahne').dataset.durum === '2' && /U-09/.test(metin(A, '.etiketler .h-uretici')) &&
+    doc.querySelector('[data-durum="3"]').disabled, 'ticari akışta 3 tuşu örnek ikinci turu açamaz');
+  d = await ac('gri-bolge.html?sahne#3');
+  ok(d.window.document.getElementById('sahne').dataset.durum === '3' && /Örnek veri/.test(metin(d, '#durumAlt')) &&
+    !/U-09/.test(metin(d, '.etiketler .h-uretici')), 'sahne örnek ikinci turu korur');
+  kapat(d);
   tus(A, '2');
   // üretici başka sekmede tutarsız kararla yeniden değerlendirir → sahne canlı
   const ud2 = ureticiSekme.window.document;
@@ -287,15 +292,15 @@ const temizMi = d => !/undefined|NaN|\[object Object\]/.test(govde(d));
   const tPlan = 'ggxgggxxxxxx';
   for (let i = 0; i < 12; i++) { tus(ureticiSekme, tPlan[i] === 'g' ? '1' : '3'); await bekle(380); }
   esitle(ureticiSekme, A);
-  ok(doc.getElementById('cizgiU').hidden && doc.getElementById('kesit').hidden && /Üretici: bu kararlardan tek bir sınır çıkmıyor/.test(metin(A, '#sinirYok')), 'sahne (canlı): tutarsız üretici → çizgi yok, gri bölge yok');
-  ok(/^Üretici: N-03 için geçmez, daha ağır N-04 için geçer demiş\./.test(metin(A, '#dipnot')), 'dipnot üreticiyi söylüyor: ' + metin(A, '#dipnot'));
+  ok(doc.getElementById('kesit').hidden && /3 uyuşmazlık/.test(metin(A, '#ozet')), 'canlı uyuşmazlık sayısı');
+  ok(doc.getElementById('dipnot').hidden && /Tek numune/.test(metin(A, '#gruplar')), 'ayrı gruplar tutarsız sayılmaz');
   kapat(A);
   A = await ac('uzlasma.html');
   console.log('     uzlaşma (tutarsız):', metin(A, '#altBaslik'), '| küme', [...A.window.document.querySelectorAll('#serit b')].map(b => b.textContent).join());
-  ok(/tek bir sınır çıkmadı/.test(metin(A, '#altBaslik')) && /Üretici, U-09/.test(metin(A, '#tarafKararlari')), 'uzlaşma: sınır yok yolu, "Üretici, U-09"');
+  ok(/Tek numune/.test(metin(A, '#sira')) && /Üretici, U-09/.test(metin(A, '#tarafKararlari')), 'uzlaşmada tek numuneye sınır verilmez');
   kapat(A);
   A = await ac('protokol.html');
-  ok(/Üreticinin ilk değerlendirmedeki kararları şiddet sırasına göre tutarlı değil/.test(metin(A, '#tutarsizNot')) && !A.window.document.querySelector('.protokol-ekran-notu'), 'protokol: üretici tutarsızlık notu, kilit notu yok');
+  ok(/Veri yetersiz/.test(metin(A, '#kosullar')) && !metin(A, '#tutarsizNot') && !A.window.document.querySelector('.protokol-ekran-notu'), 'protokol ayrı grupları karşılaştırmaz');
   ok(temizMi(A), 'protokol temiz');
   kapat(A);
   // tutarlıya dön, uzlaş, protokol
@@ -305,15 +310,23 @@ const temizMi = d => !/undefined|NaN|\[object Object\]/.test(govde(d));
   A = await ac('uzlasma.html'); doc = A.window.document;
   ok([...doc.querySelectorAll('#serit b')].map(b => b.textContent).join() === 'N-05,N-06', 'uzlaşma kümesi gerçek kararlardan: N-05,N-06');
   ok(/Üretici, U-09 ?GEÇER/.test(metin(A, '#tarafKararlari')), 'uzlaşma: N-05 için üretici U-09 GEÇER: ' + metin(A, '#tarafKararlari'));
+  const asilYaz = A.window.Storage.prototype.setItem;
+  A.window.Storage.prototype.setItem = () => { throw new Error('Kota dolu'); };
+  doc.querySelector('#ortakKararlar [data-karar="gecmez"]').click();
+  ok(!doc.getElementById('kayitHatasi').hidden && /0 çözüldü/.test(metin(A, '#verimlilik')), 'yazılamayan uzlaşma çözülmüş görünmez');
+  A.window.Storage.prototype.setItem = asilYaz;
   doc.querySelector('#ortakKararlar [data-karar="gecer"]').click();
+  ok(/1 çözüldü · 1 açık · Çözüm oranı %50/.test(metin(A, '#verimlilik')), 'uzlaşma ilk kararla güncellenir');
   doc.getElementById('sonraki').click();
   doc.querySelector('#ortakKararlar [data-karar="gecmez"]').click();
   doc.getElementById('sonraki').click();
   kapat(A);
   A = await ac('protokol.html');
+  ok(/2 çözüldü · 0 açık · Çözüm oranı %100/.test(metin(A, '#refGiris')), 'protokol tam çözümü gösterir');
+  ok(!/İmzalı/.test(metin(A, '#revizyonlar')) && /İmza bekliyor/.test(metin(A, '#revizyonlar')), 'ticari protokole örnek imza taşınmaz');
   console.log('     revizyon:', metin(A, '#revizyonlar'));
   console.log('     referanslar:', [...A.window.document.querySelectorAll('.ref .ref-no')].map(r => r.textContent).join(' '));
-  ok(/Gri bölge N-05…N-06, 2 numune/.test(metin(A, '#revizyonlar')) && /geçer N-05; geçmez N-06/.test(metin(A, '#revizyonlar')), 'protokol revizyonları gerçek turdan ve uzlaşmadan');
+  ok(/9 kusur ve bölge grubu, 2 uyuşmazlık/.test(metin(A, '#revizyonlar')) && /geçer N-05; geçmez N-06/.test(metin(A, '#revizyonlar')), 'protokol revizyonları gerçek turdan ve uzlaşmadan');
   ok(temizMi(A), 'protokol temiz');
   kapat(A);
 
@@ -336,5 +349,5 @@ const temizMi = d => !/undefined|NaN|\[object Object\]/.test(govde(d));
   }
 
   console.log('\n' + gecen + ' denetim geçti.' + (hatalar.length ? '\nHATALAR:\n' + hatalar.join('\n') : '\nHATA YOK'));
-  process.exit(0);
+  process.exitCode = hatalar.length ? 1 : 0;
 })();

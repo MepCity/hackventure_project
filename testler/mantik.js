@@ -90,52 +90,66 @@ ok(g.iletilen.length === 1 && g.iletilen[0].id === 'U-03', 'iletilen: alıcı ol
 depo.clear();
 const uretK = tumu12('ggggggxxxxxx');           // sınır 6
 const tutarsizK = tumu12('ggxgggxxxxxx');       // N-03 geçmez, N-04 geçer
-ok(AKIS.ureticiKararDurumu().durum === 'ornek', 'kayıt yok: örnek');
+ok(AKIS.ureticiKararDurumu().durum === 'bekliyor', 'kayıt yok: bekliyor');
 AKIS.ureticiKaydiYaz('U-09', uretK);
-ok(AKIS.ureticiKararDurumu().durum === 'ornek' && !AKIS.ureticiKararDurumu().kayit, 'oturum yokken: örnek (kayıt eşleşmez)');
+ok(AKIS.ureticiKararDurumu().durum === 'bekliyor' && !AKIS.ureticiKararDurumu().kayit, 'oturum yokken: bekliyor (kayıt eşleşmez)');
 yaz('ortak.akis.secilen', { id: 'U-09', ad: 'Dorvanta Plastik', varsayilan: true });
 ok(AKIS.oturumUreticisi() === null, 'varsayılan seçim ve oturum kaydı yok: oturum açılmamış');
 yaz('ortak.akis.oturum', { tarih: 'x', uretici: 'U-09' });
 ok(AKIS.oturumUreticisi() === 'U-09', 'oturum kaydıyla oturum açılmış');
 ok(AKIS.ureticiKararDurumu().durum === 'bekliyor', 'üretici bitti, alıcı bitmedi: bekliyor');
 let t = ORTAK.tur(1, true);
-ok(!t.ureticiGercek && t.ureticiSinir.sinir === 8, 'bekliyorken tur örnek veriyle (sınır 8)');
+ok(!t.ureticiGercek && t.ureticiDizi.every(v => !v) && !ORTAK.protokolHesapla(), 'beklerken sonuç ve protokol yok');
 localStorage.setItem('ortak.kararlar', JSON.stringify(tumu12('ggggxxxxxxxx')));
 ok(AKIS.ureticiKararDurumu().durum === 'gercek', 'iki taraf bitti: gerçek');
 t = ORTAK.tur(1, true);
-ok(t.ureticiGercek && t.ureticiId === 'U-09' && t.ureticiSinir.sinir === 6, 'tur 1 gerçek üretici kararlarıyla: sınır 6');
-console.log('     gri bölge:', t.gri && t.gri.kodlar.join(','));
-ok(t.gri && t.gri.kodlar.join() === 'N-05,N-06', 'gri bölge N-05,N-06 (alıcı 9 katılımcı çoğunluğu 4, üretici 6)');
+ok(t.ureticiGercek && t.ureticiId === 'U-09' && !t.ureticiSinir, 'ticari turda genel sınır yok');
+const gr = ORTAK.kusurGruplari(t);
+const c = gr.find(g => g.numuneler[0].kod === 'N-01');
+ok(gr.length === 9 && new Set(gr.flatMap(g => g.numuneler)).size === 12 && gr.flatMap(g => g.numuneler).length === 12, 'her numune tek grupta');
+ok(c.alici.kabul.kod === 'N-01' && c.uretici.ret.kod === 'N-08', 'C çizik kabul ve ret ölçüleri');
+const [bir, iki] = c.numuneler;
+const dene = (x,y,n=iki) => ORTAK.grupSiniri([n,bir], { 'N-01': x, 'N-08': y });
+ok(dene('gecer','gecmez').ret === iki, 'ölçü sırası giriş sırasından bağımsız');
+ok(dene('gecmez','gecer') === 'Kararlar tutarsız', 'ters karar sınır oluşturmaz');
+ok(dene('gecer','gecmez',{...iki,olcu:bir.olcu}) === 'Kararlar tutarsız', 'eşit ölçüde çelişki');
+ok(dene('gecer','gecer') === 'Veri yetersiz' && dene('gecmez','gecmez') === 'Veri yetersiz', 'tek yönlü kararlar');
+ok(dene('gecer','kararsiz') === 'Karar açık' && dene('gecer') === 'Karar açık', 'eksik veya kararsız karar');
+ok(['Ø4 mm','4 cm',''].every(olcu => dene('gecer','gecmez',{...iki,olcu}) === 'Ölçüler karşılaştırılamıyor'), 'ölçüm türü ve birim kontrolü');
+ok(['tur','bolge'].every(k => typeof dene('gecer','gecmez',{...iki,[k]:'başka'}) === 'string'), 'farklı grup karşılaştırılmaz');
+ok(gr.filter(g => g.numuneler.length === 1).every(g => g.alici === 'Veri yetersiz'), 'tek numune sınır üretmez');
+
+ok(!t.gri && AKIS.verimlilik(t).baslangic === 2, 'uyuşmazlıklar ayrı sayılır');
 ok(!ORTAK.tur(2, false).ureticiGercek && ORTAK.tur(2, false).ureticiSinir.sinir === 6, '2. tur örnek veri (değişmedi)');
 const k = AKIS.uzlasmaKumesi();
-ok(k.neden === 'gri' && k.kume.join() === 'N-05,N-06', 'uzlaşma kümesi gerçek kararlardan: ' + k.kume.join());
+ok(k.neden === 'gruplar' && k.kume.join() === 'N-05,N-06', 'uzlaşma kümesi gerçek kararlardan: ' + k.kume.join());
 let H = ORTAK.protokolHesapla();
-ok(H.kaynak === 'ornek' && !H.ureticiTutarsiz && /Gri bölge N-05…N-06/.test(H.revizyonlar[0].aciklama), 'protokol (uzlaşmasız): Rev A özeti gerçek turdan: ' + H.revizyonlar[0].aciklama);
+ok(H.tur.ureticiGercek && H.acik.length === 2 && !H.ureticiTutarsiz && /9 kusur ve bölge grubu, 2 uyuşmazlık/.test(H.revizyonlar[0].aciklama), 'protokol (uzlaşmasız): Rev A özeti gerçek turdan: ' + H.revizyonlar[0].aciklama);
 yaz('ortak.akis.uzlasma', { kume: ['N-05', 'N-06'], kararlar: { 'N-05': { karar: 'gecer', kosullar: [] }, 'N-06': { karar: 'gecmez', kosullar: [] } }, tarih: '20.12.2026', tamam: true });
 H = ORTAK.protokolHesapla();
 console.log('     protokol uzlaşma: geçer', H.gecer.map(o => o.n.kod).join(','), 'geçmez', H.gecmez.map(o => o.n.kod).join(','), 'açık', H.acik.length, '| üretici karar N-06:', H.gecmez.find(o => o.n.kod === 'N-06') && H.gecmez.find(o => o.n.kod === 'N-06').uretici);
-ok(H.kaynak === 'uzlasma' && H.gecer.map(o => o.n.kod).join() === 'N-03,N-04,N-05' && H.gecmez[0].n.kod === 'N-06' && H.gecmez[0].uretici === 'gecer', 'protokol uzlaşmadan, gerçek üretici kararı referansta');
-// tutarsız üretici: çizgi yok, gri yok
+ok(H.kaynak === 'uzlasma' && H.gecer.map(o => o.n.kod).join() === 'N-01,N-05' && H.gecmez.map(o=>o.n.kod).join() === 'N-08,N-10', 'yalnız eşleşen sınır çiftleri referans olur');
+// Farklı kusur türleri birbirini tutarsız yapmaz.
 AKIS.ureticiKaydiYaz('U-09', tutarsizK);
 t = ORTAK.tur(1, true);
-ok(t.ureticiGercek && !t.ureticiSinir.tutarli && t.gri === null && t.sira[t.ureticiSinir.gecmez].kod === 'N-03' && t.sira[t.ureticiSinir.gecer].kod === 'N-04', 'tutarsız gerçek üretici: sınır yok, gri bölge yok (N-03/N-04)');
+ok(t.ureticiGercek && !t.gri && ORTAK.kusurGruplari(t).every(g => g.uretici !== 'Kararlar tutarsız'), 'N-03 ile N-04 farklı grupta');
 const k2 = AKIS.uzlasmaKumesi();
 console.log('     sınır yokken küme:', k2.neden, k2.kume.join());
-ok(k2.neden === 'sinir-yok', 'uzlaşma kümesi: sınır yok yolu');
+ok(k2.kume.join() === 'N-03,N-05,N-06', 'sınır olmadan da uyuşmazlıklar korunur');
 H = ORTAK.protokolHesapla();
-ok(H.ureticiTutarsiz && H.ureticiTutarsiz.gercek, 'protokol üreticinin tutarsızlığını bildirir');
+ok(!H.ureticiTutarsiz && H.gruplar.length === 9, 'protokolde grup dışı çelişki yok');
 localStorage.removeItem('ortak.akis.uzlasma');
 H = ORTAK.protokolHesapla();
-ok(H.ureticiTutarsiz && /tek bir sınır çıkmadı/.test(H.revizyonlar[0].aciklama), 'protokol (uzlaşmasız): Rev A "tek sınır çıkmadı": ' + H.revizyonlar[0].aciklama);
+ok(!H.ureticiTutarsiz && /3 uyuşmazlık/.test(H.revizyonlar[0].aciklama), 'revizyon ilk uyuşmazlık sayısını gösterir');
 // yarım kayıt
 const yarim = tumu12('gggggg'); Object.keys(yarim).forEach(k => yarim[k] === undefined && delete yarim[k]);
 AKIS.ureticiKaydiYaz('U-09', yarim);
 const ud = AKIS.ureticiKararDurumu();
-ok(ud.durum === 'ornek' && ud.kayit && ud.kayit.adet === 6 && !ud.kayit.tamam, 'yarım kayıt: örnek, ilerleme 6/12');
-ok(ORTAK.tur(1, true).ureticiSinir.sinir === 8, 'yarım kayıtta örnek veri (sınır 8)');
+ok(ud.durum === 'bekliyor' && ud.kayit && ud.kayit.adet === 6 && !ud.kayit.tamam, 'yarım kayıt: bekliyor, ilerleme 6/12');
+ok(!ORTAK.tur(1, true).gri && !ORTAK.protokolHesapla(), 'yarım üretici kaydında sonuç yok');
 // başka üreticinin kaydı
 AKIS.ureticiKaydiYaz('U-02', uretK);
-ok(AKIS.ureticiKararDurumu().durum === 'ornek' && !AKIS.ureticiKararDurumu().kayit, 'oturum U-09 iken U-02 kaydı kullanılmaz');
+ok(AKIS.ureticiKararDurumu().durum === 'bekliyor' && !AKIS.ureticiKararDurumu().kayit, 'oturum U-09 iken U-02 kaydı kullanılmaz');
 // bozuk kayıt
 localStorage.setItem('ortak.uretici.kararlar', '[1,2]');
 ok(AKIS.ureticiKaydi() === null, 'dizi biçimli kayıt yok sayılır');
@@ -152,10 +166,67 @@ for (let i = 0; i < 531441; i++) {
   let x = i; const o = {};
   for (const kod of kodlar) { o[kod] = harf[x % 3]; x = Math.floor(x / 3); }
   depo.set('ortak.kararlar', JSON.stringify(o));
-  try { const kk = AKIS.uzlasmaKumesi(); const a = kk.neden + ':' + kk.kume.join(','); sonuclar.set(a, (sonuclar.get(a) || 0) + 1); if (!kk.tur.ureticiGercek) hataSay++; } catch (e) { hataSay++; }
+  try { const kk = AKIS.uzlasmaKumesi(); const a = kk.neden + ':' + kk.kume.join(','); sonuclar.set(a, (sonuclar.get(a) || 0) + 1); if (!kk.tur.ureticiGercek || kk.kume.join() !== kodlar.filter(k => o[k] !== uretK[k]).join()) hataSay++; } catch (e) { hataSay++; }
 }
-console.log('     3^12 sonuç:', [...sonuclar.entries()].map(([a, n]) => a + ' ×' + n).join(' | '));
+console.log('     3^12 sonuç:', sonuclar.size, 'farklı küme');
 ok(hataSay === 0, '531.441 alıcı birleşiminde hata yok ve hepsinde gerçek üretici kararı kullanıldı');
+
+// Eski jüri kaydını taşı, ticari kararlara ve sahneye ayrı ayrı bak.
+depo.clear();
+yaz('ortak.kararlar', Object.fromEntries(VERI.juriSeti.map(k => [k, 'gecmez'])));
+ok(!Object.keys(ORTAK.cihazKararlariOku()).length && Object.keys(ORTAK.cihazKararlariOku(true)).length === 6, 'eski jüri seti ayrıldı');
+AKIS.yaz('talep', { urun: 'A' });
+AKIS.yaz('secilen', { id: 'U-09', ad: 'D' });
+ORTAK.cihazKararlariYaz(tumu12('ggggggggggxx'));
+ok(AKIS.verimlilik() === null, 'tek taraf bitince göstergeler gizli');
+ok(!ORTAK.protokolHesapla() && !AKIS.uzlasmaKumesi().kume.length, 'yalnız alıcı bitince sonuç açılmaz');
+AKIS.ureticiKaydiYaz('U-09', uretK);
+t = ORTAK.tur(1, true);
+ok(t.katilimcilar.length === 1 && t.sayimlar.filter(s => s.gecer).length === 10 && t.sayimlar.every(s => s.n === 1), 'tek alıcı örnek çoğunluğun sınırını kullanmaz');
+const sahne = ORTAK.tur(1, true, true);
+ok(!sahne.ureticiGercek && sahne.ureticiSinir.sinir === 8 && sahne.katilimcilar.length === 9 && sahne.katilimcilar[8].kararlar['N-02'] === 'gecmez', 'sahne yalnız jüri ve örnek kararları kullanır');
+ok(ORTAK.protokolHesapla(true).kaynak === 'ornek', 'örnek protokol bağımsız');
+ok(AKIS.verimlilik(sahne) === null && AKIS.verimlilik(ORTAK.tur(2, false)) === null, 'örnek turlar gerçek gösterge üretmez');
+const farklar = AKIS.uzlasmaKumesi().kume;
+function gostergeDene(durumlar, beklenen, ad) {
+  const kararlar = Object.fromEntries(durumlar.map((karar, i) => [farklar[i], { karar }]));
+  AKIS.yaz('uzlasma', { kume: farklar, kararlar, tamam: true });
+  const v = AKIS.verimlilik();
+  ok(v.incelenen === 12 && v.baslangic === 4 && v.cozulen === beklenen &&
+    v.acik === 4 - beklenen && v.oran === 25 * beklenen &&
+    ORTAK.protokolHesapla().acik.length === v.acik, ad);
+}
+gostergeDene([], 0, 'eksik uzlaşma çözüm sayılmaz');
+gostergeDene(['kararsiz', 'acik'], 0, 'kararsız ve açık kararlar çözüm sayılmaz');
+gostergeDene(['gecer', 'gecmez', 'acik'], 2, 'kısmi uzlaşma %50');
+gostergeDene(['gecer', 'gecer', 'gecmez', 'gecmez'], 4, 'tam uzlaşma %100');
+ORTAK.cihazKararlariYaz(uretK);
+ok(AKIS.verimlilik().oran === null && AKIS.verimlilikMetni().includes('Uzlaşma gerekmedi'), 'sıfır uyuşmazlıkta oran yok');
+ok(!ORTAK.protokolHesapla().acik.length && !AKIS.uzlasmaKumesi().kume.length, 'tam uyumda örnek uyuşmazlık yok');
+ORTAK.cihazKararlariYaz(tumu12('ggggggkxxxxx'));
+ok(AKIS.uzlasmaKumesi().kume.join() === 'N-07', 'aynı sınırda kararsız numune kaybolmaz');
+AKIS.yaz('uzlasma', { kume: ['N-07'], kararlar: {} });
+const ters = tumu12('xgggggxgxxxx');
+ORTAK.cihazKararlariYaz(ters);
+AKIS.ureticiKaydiYaz('U-09', ters);
+const belge = ORTAK.protokolHesapla();
+ok(belge.gruplar[0].ortak === 'Kararlar tutarsız' && !belge.gecer.some(o => o.n.kod === 'N-08') &&
+  belge.gecer.some(o => o.n.kod === 'N-05'), 'tutarsız çizik C yalnız kendi grubunda sınırı engeller');
+ok(belge.kosullar.some(k => k.metin.includes('2,0 mm geçer')) &&
+  !belge.kosullar.some(k => k.metin.includes('kadar')), 'tekil karar korunur, örnek eşik eklenmez');
+const oncekiBaglam = AKIS.kararBaglami();
+AKIS.yaz('talep', { urun: 'B' });
+ok(oncekiBaglam !== AKIS.kararBaglami(), 'aynı üreticiyle yeni talepte eski sekmenin bağlamı geçersiz');
+ok(!AKIS.ureticiKaydi() && !AKIS.degerlendirmeBitti() && !AKIS.uzlasma() && ORTAK.cihazKararlariOku(true)['N-02'] === 'gecmez', 'aynı üretici, yeni talep yalnız ticari kayıtları temizler');
+
+AKIS.yaz('gonderim', { baslangic: 1 });
+const ilkGonderim = AKIS.kararBaglami();
+ORTAK.cihazKararlariYaz(tumu12('ggggggxxxxxx'));
+AKIS.ureticiKaydiYaz('U-09', uretK);
+AKIS.yaz('gonderim', { baslangic: 1, iletilen: [] });
+ok(ilkGonderim === AKIS.kararBaglami() && ORTAK.protokolHesapla(), 'aynı gönderimde güncelleme kararları korur');
+AKIS.yaz('gonderim', { baslangic: 2 });
+ok(ilkGonderim !== AKIS.kararBaglami() && !AKIS.ureticiKaydi() && !AKIS.degerlendirmeBitti() && !ORTAK.protokolHesapla(), 'yeni gönderimde eski kararlar ve protokol kullanılamaz');
 
 // Baştan başla yeni anahtarları da siler
 depo.clear();
@@ -172,4 +243,5 @@ yaz('ortak.akis.secilen', { id: 'U-09', ad: 'D' });
 ok(/href="degerlendirme.html\?rol=uretici"/.test(AKIS.ureticiCizgisi('talep', { kim: 'U-09' })), 'oturum açılınca değerlendirme bağlantı');
 ok(!/href="degerlendirme.html\?rol=uretici"/.test(AKIS.ureticiCizgisi('talep', { kim: 'U-02' })), 'başka üretici için bağlantı yok');
 
+process.exitCode = hata ? 1 : 0;
 console.log(hata ? '\n' + hata + ' HATA' : '\nHATA YOK');

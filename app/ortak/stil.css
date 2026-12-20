@@ -457,6 +457,17 @@ button { font: inherit; color: inherit; }
 .etiketler .h-sayi { align-items: flex-end; font-size: 18px; color: var(--soluk); }
 
 .kolonlar { position: relative; }
+#gruplar:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 24px;
+  font-size: 19px;
+  line-height: 1.25;
+}
+#gruplar > div { border-top: 1px solid var(--soluk); padding-top: 5px; }
+#gruplar > div > div { white-space: pre-line; color: var(--soluk); }
+.akis-kipi .sahne .h-bant-alt { height: 6px; }
+.akis-kipi .sahne .h-ust { height: 24px; }
 .sutunlar {
   position: relative;
   z-index: 1;
@@ -865,11 +876,15 @@ button { font: inherit; color: inherit; }
 .antet .genis-2 { grid-column: span 2; }
 .antet .genis-4 { grid-column: span 4; }
 
+@media screen and (max-width: 794px) {
+  .protokol-govde .sayfa { zoom: var(--kagit-olcegi, 1); }
+}
 @page { size: A4 portrait; margin: 0; }
 @media print {
   .protokol-govde { background: none; padding: 0; }
-  .sayfa { margin: 0; height: 297mm; min-height: 0; break-after: page; page-break-after: always; }
-  .sayfa:last-child { break-after: auto; page-break-after: auto; }
+  .sayfa { margin: 0; height: auto; min-height: 296mm; break-after: page; page-break-after: always; }
+  .sayfa tr, .sayfa .antet, .sayfa .ref { break-inside: avoid; }
+  .sayfa:last-of-type { break-after: auto; page-break-after: auto; }
   .protokol-govde * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
@@ -954,7 +969,7 @@ button { font: inherit; color: inherit; }
 }
 .surec-giris:hover { color: var(--metin); }
 .surec-sayi { display: none; color: var(--soluk); white-space: nowrap; }
-.surec-ileri {
+.surec .surec-ileri {
   display: inline-flex;
   align-items: center;
   min-height: 48px;

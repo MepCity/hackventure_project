@@ -527,15 +527,6 @@
     const k = AKIS.secilenKaydi(u, AKIS.mesafe(alici, u));
     const y = yanit(id);
     k.yonlendiren = y && y.yonlendiren ? y.yonlendiren : null;
-    const onceki = AKIS.secilen();
-    /* Başka bir üretici seçildiyse önceki oturumun kararları bu oturuma ait değildir */
-    if (onceki && onceki.id !== id) {
-      ["oturum", "uzlasma", "gorulen"].forEach(a => AKIS.sil(a));
-      try { localStorage.removeItem(ORTAK.depoAnahtari); } catch (e) {}
-    }
-    /* Üreticinin kör kararları da yalnız kendi oturumuna aittir */
-    const uk = AKIS.ureticiKaydi();
-    if (uk && uk.uretici !== id) AKIS.ureticiKaydiSil();
     AKIS.yaz("secilen", k);
     location.href = "oturum.html";
   }
