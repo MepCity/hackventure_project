@@ -81,6 +81,8 @@
   const talep = AKIS.talep();
   const P = VERI.protokol;
   let uretici = AKIS.secilen();
+  const baglam = () => JSON.stringify([AKIS.kararBaglami(), AKIS.secilen()?.id]);
+  let ilkBaglam = baglam();
 
   function siparisCiz() {
     const H = ORTAK.protokolHesapla();
@@ -128,6 +130,11 @@
 
   el("form").addEventListener("submit", e => {
     e.preventDefault();
+    if (ilkBaglam !== baglam()) {
+      el("hata").hidden = false;
+      el("hata").textContent = "Talep veya üretici değişti. Sayfayı yenileyin.";
+      return;
+    }
     const sonuc = secilen("sonuc");
     const tur = secilen("tur"), bolge = secilen("bolge");
     const eksik = [];
@@ -142,7 +149,11 @@
     el("hata").hidden = true;
     const kayit = { tarih: AKIS.bugun(), sonuc, siparis: talep.urun + ", " + AKIS.sayi(talep.adet) + " adet" };
     if (sonuc !== "kabul") { kayit.tur = tur; kayit.bolge = bolge; }
-    AKIS.hafizaEkle(uretici.id, kayit);
+    if (!AKIS.hafizaEkle(uretici.id, kayit)) {
+      el("hata").hidden = false;
+      el("hata").textContent = "Sonuç kaydedilemedi. Tarayıcı depolamasını kontrol edip tekrar deneyin.";
+      return;
+    }
     el("form").reset();
     formGuncelle();
     onizlemeCiz();
@@ -161,8 +172,10 @@
   else {
     AKIS.ureticileriYukle()
       .then(d => {
+        if (ilkBaglam !== baglam()) return location.reload();
         const s = AKIS.varsayilanSecim(d.ureticiler, talep);
         if (s) { s.varsayilan = true; AKIS.yaz("secilen", s); uretici = AKIS.secilen(); }
+        ilkBaglam = baglam();
         basla();
       })
       .catch(basla);

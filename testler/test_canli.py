@@ -1,0 +1,80 @@
+import json
+import threading
+import unittest
+from http.client import HTTPConnection
+
+from canli.sunucu import SET, Sunucu
+
+
+class CanliTest(unittest.TestCase):
+    def sunucu(self):
+        s = Sunucu(('127.0.0.1', 0))
+        self.addCleanup(s.server_close)
+        threading.Thread(target=s.serve_forever, args=(0.05,), daemon=True).start()
+        self.addCleanup(s.shutdown)
+        return s
+
+    def istek(self, s, yol, veri=None, durum=200):
+        c = HTTPConnection(*s.server_address, timeout=3)
+        try:
+            if veri is None:
+                c.request('GET', yol)
+            else:
+                c.request('POST', yol, json.dumps(veri), {'Content-Type': 'application/json'})
+            r = c.getresponse()
+            self.assertEqual(r.status, durum)
+            return json.load(r)
+        finally:
+            c.close()
+
+    def test_kor_oy_ve_tekrar(self):
+        s = self.sunucu()
+        sonuc = s.sahne + '/sonuc'
+        self.assertEqual(self.istek(s, sonuc)['adet'], 0)
+        kisi = {'id': 'a'*32}
+        self.assertEqual(self.istek(s, s.katil, kisi), {'sira': 0, 'kod': SET[0]})
+        for i, kod in enumerate(SET):
+            oy = dict(kisi, kod=kod, karar='gecer')
+            self.istek(s, s.katil, oy)
+            tekrar = self.istek(s, s.katil, dict(oy, karar='gecmez'))
+            self.assertEqual(tekrar['sira'], i+1)
+        self.istek(s, s.katil, dict(id='b'*32, kod=SET[0], karar='kararsiz'))
+        d = self.istek(s, sonuc)
+        self.assertEqual((d['adet'], d['biten']), (2, 1))
+        self.assertEqual(d['sayim'][SET[0]], [1, 1, 0])
+        self.assertNotIn(kisi['id'], json.dumps(d))
+
+    def test_yalitim_ve_gecersiz_oy(self):
+        s, diger = self.sunucu(), self.sunucu()
+        oy = dict(id='c'*32, kod=SET[0], karar='gecmez')
+        self.istek(s, s.katil, oy)
+        self.istek(diger, s.katil, oy, 404)
+        self.istek(s, s.katil+'/sonuc', durum=404)
+        self.istek(diger, diger.katil, dict(oy, karar='bozuk'), 400)
+        self.istek(diger, diger.katil, dict(oy, kod=SET[2]), 409)
+        self.assertEqual(self.istek(diger, diger.sahne+'/sonuc')['adet'], 0)
+
+    def test_alti_es_zamanli_katilimci(self):
+        from concurrent.futures import ThreadPoolExecutor
+        s = self.sunucu()
+        basla = threading.Barrier(6, timeout=5)
+
+        def katil(i):
+            kisi = {'id': '%032x' % i}
+            basla.wait()
+            self.istek(s, s.katil, kisi)
+            for j, kod in enumerate(SET):
+                karar = ('gecer', 'kararsiz', 'gecmez')[(i+j) % 3]
+                oy = dict(kisi, kod=kod, karar=karar)
+                beklenen = {'sira': j+1, 'kod': SET[j+1] if j+1 < len(SET) else None}
+                self.assertEqual(self.istek(s, s.katil, oy), beklenen)
+                if j == 2:
+                    self.assertEqual(self.istek(s, s.katil, kisi), beklenen)
+                    self.assertEqual(self.istek(s, s.katil, oy), beklenen)
+
+        with ThreadPoolExecutor(max_workers=6) as havuz:
+            list(havuz.map(katil, range(6)))
+        sonuc = self.istek(s, s.sahne+'/sonuc')
+        self.assertEqual(sonuc['yol'], s.katil)
+        self.assertEqual((sonuc['adet'], sonuc['biten']), (6, 6))
+        self.assertEqual(sonuc['sayim'], {kod: [2, 2, 2] for kod in SET})

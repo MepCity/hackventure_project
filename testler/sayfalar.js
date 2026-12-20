@@ -310,6 +310,11 @@ const temizMi = d => !/undefined|NaN|\[object Object\]/.test(govde(d));
   A = await ac('uzlasma.html'); doc = A.window.document;
   ok([...doc.querySelectorAll('#serit b')].map(b => b.textContent).join() === 'N-05,N-06', 'uzlaşma kümesi gerçek kararlardan: N-05,N-06');
   ok(/Üretici, U-09 ?GEÇER/.test(metin(A, '#tarafKararlari')), 'uzlaşma: N-05 için üretici U-09 GEÇER: ' + metin(A, '#tarafKararlari'));
+  const asilYaz = A.window.Storage.prototype.setItem;
+  A.window.Storage.prototype.setItem = () => { throw new Error('Kota dolu'); };
+  doc.querySelector('#ortakKararlar [data-karar="gecmez"]').click();
+  ok(!doc.getElementById('kayitHatasi').hidden && /0 çözüldü/.test(metin(A, '#verimlilik')), 'yazılamayan uzlaşma çözülmüş görünmez');
+  A.window.Storage.prototype.setItem = asilYaz;
   doc.querySelector('#ortakKararlar [data-karar="gecer"]').click();
   ok(/1 çözüldü · 1 açık · Çözüm oranı %50/.test(metin(A, '#verimlilik')), 'uzlaşma ilk kararla güncellenir');
   doc.getElementById('sonraki').click();
@@ -318,6 +323,7 @@ const temizMi = d => !/undefined|NaN|\[object Object\]/.test(govde(d));
   kapat(A);
   A = await ac('protokol.html');
   ok(/2 çözüldü · 0 açık · Çözüm oranı %100/.test(metin(A, '#refGiris')), 'protokol tam çözümü gösterir');
+  ok(!/İmzalı/.test(metin(A, '#revizyonlar')) && /İmza bekliyor/.test(metin(A, '#revizyonlar')), 'ticari protokole örnek imza taşınmaz');
   console.log('     revizyon:', metin(A, '#revizyonlar'));
   console.log('     referanslar:', [...A.window.document.querySelectorAll('.ref .ref-no')].map(r => r.textContent).join(' '));
   ok(/9 kusur ve bölge grubu, 2 uyuşmazlık/.test(metin(A, '#revizyonlar')) && /geçer N-05; geçmez N-06/.test(metin(A, '#revizyonlar')), 'protokol revizyonları gerçek turdan ve uzlaşmadan');
@@ -343,5 +349,5 @@ const temizMi = d => !/undefined|NaN|\[object Object\]/.test(govde(d));
   }
 
   console.log('\n' + gecen + ' denetim geçti.' + (hatalar.length ? '\nHATALAR:\n' + hatalar.join('\n') : '\nHATA YOK'));
-  process.exit(0);
+  process.exitCode = hatalar.length ? 1 : 0;
 })();

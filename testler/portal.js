@@ -157,6 +157,30 @@ const yaz = (d, id, v) => { const e = d.window.document.getElementById(id); e.va
   ok(AK.siradaki() === null && d.window.document.getElementById('surdurAlani').hidden, 'boş depoda sürdürülecek bir şey yok');
   kapat(d);
 
+  d = await ac('degerlendirme.html?juri');
+  doc = d.window.document;
+  d.window.Storage.prototype.setItem = () => { throw new Error('Kota dolu'); };
+  doc.querySelector('.karar.gecer').click();
+  await bekle(400);
+  ok(metin(d, '#kod') === 'N-02' && /kaydedilemedi/.test(metin(d, 'body')), 'yazılamayan karar sırayı ilerletmez');
+  kapat(d);
+
+  depo = { 'ortak.akis.secilen': JSON.stringify({id:'U-09', ad:'Dorvanta'}) };
+  d = await ac('hafiza.html');
+  doc = d.window.document;
+  doc.querySelector('[value=kabul]').click();
+  const storage = d.window.Storage.prototype;
+  const asilYaz = storage.setItem;
+  storage.setItem = () => { throw new Error('Kota dolu'); };
+  doc.getElementById('kaydet').click();
+  ok(/kaydedilemedi/.test(metin(d, '#hata')) && doc.querySelector('[value=kabul]').checked, 'hafıza yazılamazsa seçim korunur');
+  storage.setItem = asilYaz;
+  d.window.localStorage.setItem('ortak.akis.secilen', JSON.stringify({id:'U-20', ad:'Kaldoran'}));
+  doc.querySelector('[value=kabul]').click();
+  doc.getElementById('kaydet').click();
+  ok(!d.window.localStorage.getItem('ortak.akis.hafiza') && /değişti/.test(metin(d, '#hata')), 'eski sekme teslimat yazamaz');
+  kapat(d);
+
   console.log('\n' + gecen + ' denetim geçti.' + (hatalar.length ? '\nHATALAR:\n' + hatalar.join('\n') : '\nHATA YOK'));
-  process.exit(0);
+  process.exitCode = hatalar.length ? 1 : 0;
 })();

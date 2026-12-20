@@ -1,3 +1,15 @@
+# Güncel doğrulama
+
+Ticari değerlendirmede alıcı ve seçilen üretici 12 kararı tamamlayınca sonuçlar açılır. Kusur türü ve yüzey bölgesi birlikte değerlendirilir. Uzlaşma öncesi ve sonrası sayılar aynı karar setine dayanır. Hazır ikinci tur yalnız örnek sahneye aittir.
+
+İsteğe bağlı `canli/sunucu.py` her çalıştırmada ayrı katılım ve sahne adresleri üretir. Telefona yalnız sıra ve numune kodu döner. İlk oy geçerlidir. Kesintide aynı karar yeniden gönderilebilir. Sahne bağlantı kesilince eski sayımları gizler. Başlatma ve prova adımları README içindedir.
+
+Chrome’da girişten protokole iki rol, 390 px mobil görünüm, 1440 px masaüstü, 1280×720 ve 1920×1080 sahne, iki sayfalık A4 PDF ve canlı jüri bağlantısının geri gelmesi denendi. Gerçek fotoğraf, fiziksel telefonla karekod, salon ağı, projeksiyon ve kâğıt baskı doğrulaması bekliyor. Çok sayıda açık uyuşmazlık ek sayfa gerektirebilir. Antet iki mantıksal sayfayı numaralandırır.
+
+Final provasında dış ağ kaynakları engelliyken 1366×768 ve 1920×1080 sahne, iki rolde yenileme, teslimat kaydı ve sonraki oturum uyarısı kontrol edildi. Ticari Rev. A oturum tarihini kullanır ve imza bekler. Kayıt yazılamazsa değerlendirme ilerlemez, uzlaşma kararı geri alınır ve teslimat seçimi korunur. Eski teslimat sekmesi değişen talebe kayıt yazamaz. Canlı karekod ekran görüntüsünden çözüldü.
+
+Aşağıdaki bölümler önceki geliştirme aşamalarının kayıtlarıdır.
+
 # Portal ekranları: giriş, talep, alıcı listesi, üretici gelen kutusu
 
 Talep açma, yanıtları görme ve üretici tarafında yanıt verme ekranları elden geçti. Kalite değerlendirmesi (değerlendirme, gri bölge, uzlaşma, protokol) hesaplarına dokunulmadı; yalnız devir noktaları çalışır tutuldu.
@@ -67,13 +79,7 @@ Akışın yalnız alıcı tarafı vardı: üreticilerin yanıtları senaryo, ür
 - **Yönlendirme:** "onerdi" yanıtı (gerçek ya da senaryo) listede önerilen üretici için ayrı bir satır açar: kesik halkalı işaret, "U-09 önerdi; talep henüz iletilmedi", önerenin notu ve "Talebi ilet". Onaylanınca `gonderim.iletilen`e yazılır; satır "U-09 yönlendirdi" etiketiyle yanıt beklemeye geçer. İletilen üreticinin yanıtı: biri üretici görünümünde o üretici olarak yanıt verdiyse o, yoksa onaydan 1,4 sn sonra senaryo teklifi. Talebi zaten almış bir üreticiye öneri satırı açılmaz.
 - **Şema:** aynı durumlar. Teklif dolu nokta, yer yok soluk halka, bekleyen beyaz halka, onay bekleyen öneri kesik halka; önerenden önerilene noktalı çizgi, onay beklerken soluk, iletildikten sonra tam.
 - **Canlı:** `ureticiler.html` `ortak.uretici.yanitlar` ve `ortak.akis.gonderim` değişince; `uretici.html` herhangi bir `ortak.` anahtarı değişince yenilenir. Üretici ekranında yanıt formu yalnız yanıtın durumu değişince yeniden çizilir; yazılmakta olan not silinmesin diye. Değişen yanıtlar `aria-live` ile okunur.
-- **Kör kararlar (`AKIS.ureticiKararDurumu`):**
-  - `ornek`: oturumdaki üreticinin tam kaydı yok → her yerde eskisi gibi örnek veri.
-  - `bekliyor`: üretici bitirdi, alıcı (bu cihazın 12 kararı) bitirmedi → üreticinin kararı hiçbir hesapta kullanılmaz ve alıcıya gösterilmez. Akıştaki sahne 1. durumda kilitli (2 ve 3 kapalı, "Değerlendirmeyi bitir"), uzlaşma açılmaz, protokolün üstünde (kâğıdın dışında) "belgede üreticinin kararları örnek veridir" notu.
-  - `gercek`: iki taraf da bitirdi → `ORTAK.tur(1)` üreticinin gerçek kararlarını kullanır: sahnenin 2. durumu, uzlaşma kümesi ve ekranı, protokolün iki hesabı (Rev. A özeti ve uzlaşmadan hesap). Tutarsız üreticide çizgi çizilmez, gri bölge hesaplanmaz, sahne dipnotu ("Üretici: N-03 için geçmez, daha ağır N-04 için geçer demiş.") ve protokol notu bunu söyler; uzlaşma "sınır yok" yoluna geçer.
-  - Kayıt, oturumdaki üreticiye ait değilse (`uretici` alanı farklıysa) kullanılmaz.
-  - İkinci tur (sahnenin 3. durumu, uzlaşma ekranı olmayan protokol) iki taraf için de örnek veri olarak kaldı; gerçek ikinci tur yok.
-- **Gizlilik:** üretici kipi alıcının kararını hiçbir yerde göstermez. Bitişte alıcı bitirmediyse sonuç bağlantısı yoktur; alıcı başka sekmede bitirince bağlantı canlı açılır. Alıcı tarafında oturum ekranı üreticinin ilerlemesini yalnız sayı olarak gösterir ("6 / 12"). Sahnenin 1. durumunda üretici satırı, kayıt varsa onun ilerlemesini gizli işaretlerle gösterir; etikette üretici kimliği yazar. Kayıt yarımken alıcı sonuçları açarsa 2. durumda "Üretici henüz bitirmedi (6 / 12); üretici satırı şimdilik örnek veri." yazar.
+- **Kör kararlar** için eksik veya farklı üreticiye ait kayıt varsa durum `bekliyor` olur. İki taraf tamamlayınca `gercek` durumuna geçilir. Ticari sonuçlara örnek oy eklenmez.
 
 ## Görünüm anahtarı
 - Akış sayfalarının süreç çizgisinde en sağda: "Alıcı görünümü" (şimdiki; kalın, altı çizili düz yazı) ve "Üretici görünümü" (bağlantı → `uretici.html`). Üretici sayfalarında tersi; alıcı görünümü bağlantısı `ureticiler.html`e gider. Üretici çizgisi: Giriş, üretici kimliği, "1 Gelen talep", "2 Değerlendirme" (oturum yoksa bağlantısız).
@@ -121,8 +127,8 @@ Sayfalar bir statik sunucudan açılmalı (üretici verisi `fetch` ile okunuyor)
 | 3 | `oturum.html` | Taraflar, 12 numunelik set (üreticinin en benzer geçmiş işi), değerlendirme koşulları, gerçek karekod, "Değerlendirmeye başla". Bu üreticiyle önceki işin hafıza kaydı varsa uyarı satırı burada görünür. |
 | 4 | `degerlendirme.html` | Akış kipi (parametresiz): 12 numunenin hepsi; bitişte "Sonuçları gör" → `gri-bolge.html#2`, ayrıca "Kararları silip yeniden değerlendir". Jüri kipi (`?juri`, karekodun adresi): eskisi gibi 6 numune, süreç çizgisi yok, bitişte sonuç gösterilmez. Üretici kipi (`?rol=uretici`): bkz. "Üretici tarafı". |
 | 5 | `gri-bolge.html` | Akış kipi: üstte süreç çizgisi, tuval kalan alana ölçeklenir; 2. ve 3. durumda "Uzlaşmaya geç". Sahne kipi (`?sahne`): eskisi gibi yalnız tuval. Karekod yer tutucusu gerçek karekodla değişti (jüri adresi). |
-| 6 | `uzlasma.html` | Gri bölgedeki numuneler tek tek: büyük görsel, kusur künyesi, üreticinin kararı, alıcı çoğunluğu ve sayıları, bu cihazın kararı. Ortak karar GEÇER / AÇIK BIRAK / GEÇMEZ; GEÇER'e isteğe bağlı koşul: "yalnız C bölgesinde" (C dışı numunede), "logo çevresi hariç" (A'da), "en fazla 2 adet", "tek kusur varsa". Protokole girecek madde canlı gösterilir. Son numuneden sonra doğrudan protokole gider. |
-| 7 | `protokol.html` | Ortak karar varsa referanslar, koşullar, açık uyuşmazlıklar ve revizyon B onlardan hesaplanır; yoksa önceki hesap (örnek verinin 2. turu). Antetteki üretici, ürün ve malzeme akıştan. Üstte süreç çizgisi ve "Teslimat sonrası kayıt" (baskıda yok). |
+| 6 | `uzlasma.html` | Gri bölgedeki numuneler tek tek: büyük görsel, kusur künyesi, üreticinin kararı, alıcının kararı. Ortak karar GEÇER / AÇIK BIRAK / GEÇMEZ; GEÇER'e isteğe bağlı koşul: "yalnız C bölgesinde" (C dışı numunede), "logo çevresi hariç" (A'da), "en fazla 2 adet", "tek kusur varsa". Protokole girecek madde canlı gösterilir. Son numuneden sonra doğrudan protokole gider. |
+| 7 | `protokol.html` | Ortak karar varsa referanslar, koşullar, açık uyuşmazlıklar ve revizyon B onlardan hesaplanır; yoksa tamamlanan iki değerlendirme. Antetteki üretici, ürün ve malzeme akıştan. Üstte süreç çizgisi ve "Teslimat sonrası kayıt" (baskıda yok). |
 | 8 | `hafiza.html` | Sipariş için tek sonuç: kabul / kısmi ret / ret; retlerde kusur türü ve bölge (bölge kesit çiziminde gösterilir). Üretici kimliğine göre saklanır. Sonraki siparişte iki tarafın göreceği satır önizlenir; sayfada "yalnız iki tarafa görünür, eşleştirmeyi etkilemez" yazar. |
 
 Neden uzlaşmadan sonra sahnenin 3. durumu değil de protokol: 3. durum örnek verinin ikinci turunu gösteriyor, kullanıcının uzlaşma kararlarından türemiyor. Oraya gitmek az önce verilen kararlarla ilgisiz bir sonuç gösterirdi. 3. durum sahne kipinde sunum için duruyor.
@@ -133,12 +139,13 @@ Ortak karar düğmelerinin sırası telefondakiyle aynı (yeşil solda, sarı or
 Her akış sayfasının üstünde: Talep, Üreticiler, Oturum, Değerlendirme, Gri bölge, Uzlaşma, Protokol, Hafıza. Tamamlanan adımın numarası dolu kare, şimdiki adımın altı çizili, sonrakiler soluk. Bütün adımlar bağlantıdır (her sayfa eksik durumda örnek değerlerle açılır). 1180 px altında ve telefonda yalnız önceki ve şimdiki adım ile "4 / 8" kalır. Tamamlanma ölçütleri `AKIS.tamamlananlar()` içinde. En sağda görünüm anahtarı ("Alıcı görünümü / Üretici görünümü"); sığmazsa çizgi iki satıra iner (bkz. "Üretici tarafı").
 
 ### Sırasız giriş
-Her sayfa önceki durum olmadan açılabilir. Talep yoksa örnek talep; seçilen üretici yoksa örnek talebin senaryosunda teklif veren ilk (en yakın) üretici kullanılır (bugünkü veride U-09; U-10'un ABS beyanı eklenmeden önce U-07'ydi). Bu varsayılan seçim `varsayilan: true` ile yazılır ve "Üreticiler" adımını tamamlanmış saymaz. Uzlaşma kaydı yoksa protokol önceki hesaba döner.
+Her sayfa önceki durum olmadan açılabilir. Talep yoksa örnek talep; seçilen üretici yoksa örnek talebin senaryosunda teklif veren ilk (en yakın) üretici kullanılır (bugünkü veride U-09; U-10'un ABS beyanı eklenmeden önce U-07'ydi). Bu varsayılan seçim `varsayilan: true` ile yazılır ve "Üreticiler" adımını tamamlanmış saymaz. Görüşülmemiş uyuşmazlıklar protokolde açık kalır.
 
 ### localStorage anahtarları
 | Anahtar | İçerik |
 |---|---|
-| `ortak.kararlar` | Bu cihazın kör kararları `{ "N-01": "gecer" … }` (eski anahtar; jüri ve akış kipi aynı anahtarı kullanır) |
+| `ortak.kararlar` | Bu cihazın kör kararları `{ "N-01": "gecer" … }` |
+| `ortak.juri.kararlar` | Statik jüri provasının altı kararı |
 | `ortak.akis.talep` | `{ urun, yontem, malzeme, adet, teslimTarihi, teslimYeri: { il, ilce, enlem, boylam }, maxKm?, gonderen?, ek? }`. Son üçü portal işiyle geldi, eski kayıtlarda yoksa varsayılan: `maxKm` 250, `gonderen` `{ rol: "alici" }` ya da `{ rol: "uretici", id, ad }`, `ek` `{ ad, tur: gorsel/belge, boyut }` ya da yok (dosyanın kendisi saklanmaz) |
 | `ortak.akis.gonderim` | `{ maxKm, alicilar: [id], olaylar: [{ id, durum, oneri?, ms }], iletilen: [{ id, yonlendiren, ms }], reddedilen?: [id], baslangic }`. `reddedilen`: alıcının "İletme" dediği öneriler (yeni). `iletilen`: alıcının "Talebi ilet" ile onayladığı yönlendirmeler; `ms` gönderimden sonraki onay anı. Eski kayıtlardaki `yonlendiren` alanlı olaylar artık kullanılmaz. |
 | `ortak.akis.secilen` | Oturum açılan üreticinin kısa kaydı `{ id, ad, il, ilce, km, malzemeler, urunOrnekleri, yonlendiren, varsayilan? }` |
@@ -202,14 +209,6 @@ Uzaklık: haversine, Yer yarıçapı 6371 km. Yön: ilk kerteriz, kuzeyden saat 
 - **Sayfalar sahte DOM'da (jsdom 29, bu makinede başka bir aracın içinde kurulu olan; projeye eklenmedi) baştan sona yürütüldü,** sayfalar arasında `localStorage` taşınarak: talep doğrulaması ve kaydı; üreticilerde süzgeç, şema–liste vurgusu, şemadan seçim, gönderim, gerçek zamanla 5,5 sn bekleyip yanıtlar, yönlendirme çizgisi, oturum açma, sayfa yeniden açılınca yanıtların korunması; oturumda üretici, 12 numune, karekod adresi, localhost notu; değerlendirmede jüri kipi (6 numune, sonuç yok) ve akış kipi (12, "Sonuçları gör"); sahnede akış ve sahne kipi, "Uzlaşmaya geç"in 1. durumda gizlenmesi; uzlaşmada karar, koşul, son numuneden protokole; protokolde ortak kararların yansıması; hafızada eksik alan uyarısı, kayıt, uyarı satırı ve sonraki oturumda görünmesi; boş depoyla dokuz sayfanın her birinin açılması (görünen HTML'de `undefined` ya da `NaN` yok). 64 denetim geçti.
 - **Mesafe şeması** üç durumda (250 km yanıtlar gelmiş, 50 km, sınırsız) SVG olarak dışa aktarılıp Quick Look ile resme çevrilip bakıldı. Buna göre dış banttaki etiketler içe alındı, halka yazıları halkanın üstüne oturtuldu, bant inceltildi.
 - Test dosyaları proje dışında: `/private/tmp/claude-501/s/434249032167/scratchpad/akis-test/`.
-
-## Akışta doğrulanmayanlar
-- **Yeni ekranlar hiçbir tarayıcıda açılmadı.** Yerleşim, taşma, yazı tiplerinin gerçek genişliği, `:has()` ile seçili radyo görünümü, tarih alanının koyu temada görünüşü, odak halkaları görülmedi. Mesafe şeması dışındaki ekranlara hiç resim olarak bakılmadı.
-- Sahte DOM yerleşim hesaplamaz: sahnenin süreç çizgisiyle birlikte ölçeklenmesi, telefon genişliğinde dar süreç çizgisinin sığması (yaklaşık 360 px tahmin), uzlaşma görselinin yüksekliği ölçülmedi.
-- Karekod gerçek bir telefonla okutulmadı. Sahnedeki 112 px karekod sürüm 4 (33 modül); 1920 px tuvalde modül başına yaklaşık 2,7 px. Projeksiyonda salonun arkasından okunup okunmadığı bilinmiyor.
-- Gerçek dokunmatik ekranda, ekran okuyucuyla, klavyeyle gerçek tarayıcıda ve `prefers-reduced-motion` açıkken deneme yapılmadı.
-- Protokol ortak kararlarla birden fazla açık uyuşmazlık ya da 9 madde içerirse 2. sayfanın A4'e sığıp sığmadığı ölçülmedi (sığmazsa ekranda sayfa uzar).
-- Jüri kipi ve akış kipi aynı `ortak.kararlar` anahtarını kullanıyor. Aynı bilgisayarda önce jüri kipi denenirse o altı karar akışta hazır sayılır.
 
 # Önceki iş: A ile B'nin birleşimi
 
@@ -317,16 +316,6 @@ Telefon ve sahne B'nin grafit "ışık kabini" üzerine kuruldu. Gri bölge A'n�
   - Kâğıt simgeleri.
   - CSS ölçüleriyle elle çizilmiş bir sahne maketi (2. ve 3. durum). Bu maket tarayıcı yerleşimi değil, yalnız ölçülerin ve taramanın koyu zemindeki görünüşünün kaba bir sınaması. Maketle matrisin dokuz satırla y=928'de bittiği, alt bilginin üstünde yer kaldığı görüldü.
 
-## Doğrulanmayanlar ve bilinen eksikler
-- **Sayfalar hiçbir tarayıcıda açılmadı.** Bu iş sırasında tarayıcı ya da önizleme aracı kullanılmadı. Yerleşim, taşma, hizalar, yazı tiplerinin gerçek genişliği ve animasyon görülmedi. İlk açılışta özellikle bakılması gerekenler:
-  - **Protokolün iki sayfası gerçekten A4'e sığıyor mu?** Düzeltme hesaba dayanıyor. Ekranda sığmazsa sayfa uzar (kesilmez). Baskıda sığmazsa içerik bir sonraki kâğıda taşar. Birden fazla açık uyuşmazlık çıkarsa 2. sayfa her biri için yaklaşık 25 mm uzar.
-  - Sahnede alt bilgi ile matrisin arası: hem K6 hem bu cihaz tutarsızsa dipnot iki satıra çıkar. Hesapla 1080 px'e sığıyor, ölçülmedi.
-  - Gri bölge 1 numuneye inince "GRİ BÖLGE  1 numune" yazısı ölçü çizgisinden geniş kalıyor ve iki yana taşıyor. Bilerek böyle bırakıldı; komşu sütunların üstü boş.
-  - Bir sınır en uca (0 ya da 12) düşerse çizgi etiketi tuvalin ya da etiket sütununun dışına taşabilir. Örnek veride bu durum yok.
-- Tarama yoğunluğunun ve %70 kısılmanın salonun arkasından gerçekten okunup okunmadığı projeksiyonda denenmedi.
-- Koyu ekranlarda karar biçimleri (daire, dörtgen, kare) ile kâğıttaki simgeler (dolu, çizili, yarım daire) farklı. Bu istenen karışımın sonucu. Sahnede ve protokolde aynı karar farklı biçimde görünüyor; ikisinin de kendi lejantı var. Tek dile indirilip indirilmeyeceği ayrıca karar verilmeli.
-- Koşul metinleri elle yazılıyor; yalnız atıfları hesaplanıyor. Veri değişir de N-06 açık olmaktan çıkarsa 7. madde metni eskir.
-- Ortak karar yokken protokol bu cihazın kararlarını kullanmıyor (iki tur da yalnız örnek katılımcılarla hesaplanıyor). Bu cihazın kararı sınırları değiştiremediği için sonuç sahnedekiyle aynı, ama sayılar (ör. 1. turdaki katılımcı sayısı) sahnede 9, protokolde 8 olabilir.
-- Gerçek dokunmatik ekranda, ekran okuyucuyla ve yazdırmada deneme yapılmadı.
-- Archivo'nun `font-stretch` ve `tabular-nums` davranışı tarayıcıda görülmedi.
-- Karekod artık gerçek (bkz. Karekod). Sahne yine yalnız aynı tarayıcının `localStorage` kaydını görüyor; arka uç yok, telefondaki jüri kararları sahneye ulaşmaz.
+## Kalan kontroller
+
+Örnek sahnede en uç sınır etiketleri ve uzun dipnotlar projeksiyonda kontrol edilmeli. Safari, Firefox ve ekran okuyucuyla prova yapılmadı. Gerçek fotoğraflar geldiğinde sahne kırpması ve baskı kontrastı yeniden kontrol edilmeli.

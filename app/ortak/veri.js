@@ -457,8 +457,11 @@ const ORTAK = {
     });
 
     const ilk = P.revizyonlar[0];
+    const oturum = AKIS.oku('oturum');
+    const tarih = oturum && oturum.uretici === AKIS.oturumUreticisi() &&
+      typeof oturum.tarih === 'string' ? oturum.tarih : '—';
     sonuc.revizyonlar = [
-      { rev: ilk.rev, tarih: ilk.tarih, onay: ilk.onay, aciklama: 'İlk değerlendirme, ' + sonuc.gruplar.length + ' kusur ve bölge grubu, ' + kume.length + ' uyuşmazlık.' },
+      { rev: ilk.rev, tarih, onay: 'İmza bekliyor', aciklama: 'İlk değerlendirme, ' + sonuc.gruplar.length + ' kusur ve bölge grubu, ' + kume.length + ' uyuşmazlık.' },
       { rev: String.fromCharCode(ilk.rev.charCodeAt(0) + 1), tarih: uz.tarih, onay: 'İmza bekliyor', aciklama: AKIS.uzlasmaOzeti(uz) }
     ];
     if (!Object.keys(uz.kararlar).length) sonuc.revizyonlar.pop();

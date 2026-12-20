@@ -876,11 +876,15 @@ button { font: inherit; color: inherit; }
 .antet .genis-2 { grid-column: span 2; }
 .antet .genis-4 { grid-column: span 4; }
 
+@media screen and (max-width: 794px) {
+  .protokol-govde .sayfa { zoom: var(--kagit-olcegi, 1); }
+}
 @page { size: A4 portrait; margin: 0; }
 @media print {
   .protokol-govde { background: none; padding: 0; }
-  .sayfa { margin: 0; height: 297mm; min-height: 0; break-after: page; page-break-after: always; }
-  .sayfa:last-child { break-after: auto; page-break-after: auto; }
+  .sayfa { margin: 0; height: auto; min-height: 296mm; break-after: page; page-break-after: always; }
+  .sayfa tr, .sayfa .antet, .sayfa .ref { break-inside: avoid; }
+  .sayfa:last-of-type { break-after: auto; page-break-after: auto; }
   .protokol-govde * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 
@@ -965,7 +969,7 @@ button { font: inherit; color: inherit; }
 }
 .surec-giris:hover { color: var(--metin); }
 .surec-sayi { display: none; color: var(--soluk); white-space: nowrap; }
-.surec-ileri {
+.surec .surec-ileri {
   display: inline-flex;
   align-items: center;
   min-height: 48px;

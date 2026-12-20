@@ -34,6 +34,7 @@
     </div>
     <p class="ipucu">Yakınlaştırmak için görsele dokunun.</p>
 
+    <p id="kayitHatasi" role="alert" class="soru" hidden>Karar kaydedilemedi. Tarayıcı depolamasını kontrol edip tekrar deneyin.</p>
     <p class="soru" id="soru">Alıcı olarak karar verin: bu numune geçer mi?</p>
 
     <div class="kararlar" role="group" aria-labelledby="soru">
@@ -213,7 +214,12 @@
     const n = set[sira];
     kararlar = oku();
     kararlar[n.kod] = karar;
-    yaz(kararlar);
+    const yazildi = yaz(kararlar);
+    el("kayitHatasi").hidden = yazildi;
+    if (!yazildi) {
+      mesgul = false;
+      return;
+    }
 
     const secilen = dugmeler.find(d => d.dataset.karar === karar);
     if (secilen) secilen.classList.add("secildi");

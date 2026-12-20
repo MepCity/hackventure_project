@@ -53,6 +53,7 @@
         <p class="aciklama" id="madde" aria-live="polite"></p>
       </div>
 
+      <p id="kayitHatasi" role="alert" hidden>Ortak karar kaydedilemedi. Tarayıcı depolamasını kontrol edip tekrar deneyin.</p>
       <p class="durum-satiri uzlasma-ozet" id="ozet"></p>
       <div class="uzlasma-gezinti">
         <button type="button" class="ikincil" id="onceki">Önceki numune</button>
@@ -118,6 +119,7 @@
       return false;
     }
     const yazildi = AKIS.yaz("uzlasma", { kume: K.kume, kararlar, tarih: AKIS.bugun(), tamam: kume.every(k => kararlar[k]) });
+    el("kayitHatasi").hidden = yazildi;
     if (yazildi) ozetle();
     return yazildi;
   }
@@ -194,7 +196,11 @@
     const kod = kume[j];
     const once = kararlar[kod];
     kararlar[kod] = { karar: k, kosullar: k === "gecer" && once && once.karar === "gecer" ? once.kosullar : [] };
-    kaydet();
+    if (!kaydet()) {
+      if (once) kararlar[kod] = once;
+      else delete kararlar[kod];
+      return;
+    }
     goster();
     surecCiz();
   }
@@ -208,9 +214,10 @@
     const o = kararlar[kume[j]];
     if (!o || o.karar !== "gecer") return;
     const id = c.dataset.kosul;
+    const oncekiKosullar = o.kosullar.slice();
     const yer = o.kosullar.indexOf(id);
     if (yer >= 0) o.kosullar.splice(yer, 1); else o.kosullar.push(id);
-    kaydet();
+    if (!kaydet()) { o.kosullar = oncekiKosullar; return; }
     goster();
     const yeni = el("cipler").querySelector('[data-kosul="' + id + '"]');
     if (yeni) yeni.focus();
