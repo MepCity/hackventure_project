@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#141517">
+<title>Üretici görünümü</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="uygulama-govde">
+<div id="cizgi"></div>
+
+<main class="ekran uretici-ekrani">
+  <header class="ekran-baslik uretici-baslik">
+    <div class="uretici-baslik-ust">
+      <div>
+        <p class="rol-yazi">Üretici görünümü</p>
+        <h1 id="baslik">Üretici</h1>
+      </div>
+      <a class="ikincil" id="kendiTalebi" href="talep.html">Yetiştiremediğim iş için talep aç</a>
+    </div>
+    <div class="kim-secimi" id="kimSecimi" hidden>
+      <span id="kimEtiket">Hangi üretici olarak bakıyorsunuz</span>
+      <div class="secim" role="group" aria-labelledby="kimEtiket" id="kimDugmeleri"></div>
+    </div>
+    <p class="sirada" id="sirada"></p>
+  </header>
+
+  <p class="durum-satiri" id="yukleniyor">Üretici verisi yükleniyor.</p>
+
+  <div class="kutu-duzeni" id="duzen" hidden>
+    <section class="kutu-alani" aria-labelledby="kutuBaslik">
+      <h2 id="kutuBaslik">Gelen talepler</h2>
+      <ul class="gelen-kutusu" id="kutu"></ul>
+    </section>
+
+    <div class="kutu-ayrinti" id="ayrinti">
+      <p class="kutu-don"><a class="bag" href="#kutuBaslik" id="kutuyaDon">Gelen taleplere dön</a></p>
+      <section aria-labelledby="gelenBaslik" id="gelen">
+        <h2 id="gelenBaslik" class="gizli-metin" tabindex="-1">Seçili talep</h2>
+        <div id="talepAlani"></div>
+      </section>
+
+      <section class="yanit-alani" aria-labelledby="yanitBaslik" id="yanitAlani">
+        <h2 id="yanitBaslik">Yanıtınız</h2>
+        <div id="yanitIcerik"></div>
+      </section>
+
+      <section class="kor-alani" aria-labelledby="korBaslik" id="korAlani">
+        <h2 id="korBaslik">Kör değerlendirme</h2>
+        <div id="korIcerik"></div>
+      </section>
+    </div>
+
+    <section class="acilan-alani" aria-labelledby="acilanBaslik" id="acilanAlani" hidden>
+      <h2 id="acilanBaslik">Açtığınız talep</h2>
+      <div id="acilan"></div>
+    </section>
+
+    <details class="beyan-alani">
+      <summary><span id="beyanBaslik">Beyanınız</span></summary>
+      <p class="aciklama">Alıcı bu bilgileri "üreticinin beyanı; doğrulanmadı" notuyla görür.</p>
+      <dl class="beyan-listesi" id="beyan"></dl>
+    </details>
+  </div>
+
+  <p class="gizli-metin" id="canli" aria-live="polite"></p>
+  <p class="kurgu-notu" id="kurguNotu">Üreticiler kurgusal örnek veridir. Bu ekrandaki yanıtlar yalnız bu tarayıcıda saklanır; gerçek bir alıcıya ya da üreticiye bir şey gönderilmez.</p>
+</main>
+
+<script src="veri.js"></script>
+<script>
+(function () {
+  "use strict";
+  const el = id => document.getElementById(id);
+  const kac = s => ORTAK.kacis(s);
+  const kucuk = s => String(s || "").toLocaleLowerCase("tr").trim();
+
+  let veri = [];
+  let harita = new Map();
+  let kim = null;
+  let secili = null;        /* gelen kutusunda açık olan: "canli" ya da "ornek-1"… */
+  let yanitImzasi = null;
+  let yalnizMalzeme = false;
+
+  /* Belirtme hâli eki: U-10'u, U-02'yi, U-01'i (sayının okunuşuna göre) */
+  function belirtme(id) {
+    const n = Number(id.replace(/\D/g, "")) || 0;
+    const birler = ["", "'i", "'yi", "'ü", "'ü", "'i", "'yı", "'yi", "'i", "'u"];
+    const onlar = ["'ı", "'u", "'yi", "'u", "'ı", "'yi", "'ı", "'i", "'i", "'ı"];
+    return id + (n % 10 ? birler[n % 10] : onlar[Math.floor(n / 10) % 10]);
+  }
+
+  /* Talebin gittiği üreticiler: alıcılar, alıcının onayıyla iletilenler,
+   * (talep gönderilmeden) alıcının doğrudan oturum açtığı üretici ve talebi
+   * kendisi açtıysa o üretici. */
+  function adaylar(g) {
+    const ids = [];
+    if (g) {
+      g.alicilar.forEach(id => ids.push(id));
+      g.iletilen.forEach(i => { if (ids.indexOf(i.id) < 0) ids.push(i.id); });
+    }
+    const o = AKIS.oturumUreticisi();
+    if (o && ids.indexOf(o) < 0) ids.push(o);
+    const s = AKIS.talepSahibi();
+    if (s.rol === "uretici" && AKIS.talepKaydedildi() && ids.indexOf(s.id) < 0) ids.push(s.id);
+    return ids.filter(id => harita.has(id));
+  }
+
+  function kimBelirle(g) {
+    const l = adaylar(g);
+    const kayitli = AKIS.ureticiKim();
+    if (kayitli && l.indexOf(kayitli) >= 0) return kayitli;
+    if (l.indexOf(AKIS.varsayilanUretici) >= 0) return AKIS.varsayilanUretici;
+    if (l.length) return l[0];
+    return kayitli && harita.has(kayitli) ? kayitli : AKIS.varsayilanUretici;
+  }
+
+  /* ---------- Gelen kutusu: canlı talep ve örnekler ---------- */
+  function iletim(g) {
+    return g ? g.iletilen.find(i => i.id === kim) || null : null;
+  }
+  /* Canlı talep bu üreticiye gelmiş mi; kendisi açtıysa gelen değil */
+  function canliVar(g) {
+    const s = AKIS.talepSahibi();
+    if (s.rol === "uretici" && s.id === kim) return false;
+    const alicida = !!(g && (g.alicilar.indexOf(kim) >= 0 || iletim(g)));
+    return alicida || AKIS.oturumUreticisi() === kim;
+  }
+  function kalemler(g) {
+    const l = [];
+    const u = harita.get(kim);
+    if (canliVar(g)) {
+      const t = AKIS.talep();
+      const y = g && (g.alicilar.indexOf(kim) >= 0 || iletim(g)) ? AKIS.ureticiYaniti(kim, g) : null;
+      const oturum = AKIS.oturumUreticisi() === kim;
+      l.push({ anahtar: "canli", ornek: false, talep: t, gonderen: AKIS.talepSahibi(t).ad,
+        durum: oturum ? "oturum" : y ? "yanitlandi" : "yeni", yanit: y });
+    }
+    AKIS.ureticiOrnekTalepleri(u).forEach(o => {
+      const y = o.sabit || AKIS.ornekYaniti(kim, o.anahtar);
+      l.push({ anahtar: o.anahtar, ornek: true, sabit: !!o.sabit, talep: o.talep, gonderen: o.gonderen, gun: o.gun,
+        durum: o.oturum ? "oturum" : y ? "yanitlandi" : "yeni", yanit: y });
+    });
+    return l;
+  }
+  const durumAdi = { yeni: "Yanıt bekliyor", yanitlandi: "Yanıtladınız", oturum: "Oturum açıldı" };
+  function yanitOzeti(y) {
+    if (!y) return "";
+    if (y.durum === "teklif") return "teklif, termin " + AKIS.tarih(y.termin);
+    if (y.durum === "yer-yok") return "yerim yok";
+    return belirtme(y.oneri) + " önerdiniz";
+  }
+
+  function kutuCiz(liste, g) {
+    const odak = document.activeElement && document.activeElement.closest && document.activeElement.closest("#kutu") ? document.activeElement.dataset.anahtar : null;
+    let h = "";
+    if (!liste.some(k => k.anahtar === "canli")) {
+      const s = AKIS.talepSahibi();
+      h += '<li class="kutu-bos"><p>' + (s.rol === "uretici" && s.id === kim && AKIS.talepKaydedildi()
+        ? "Açık talep sizin; size gelen canlı talep yok."
+        : "Size gelmiş canlı bir talep yok. Alıcı talebi gönderince en üstte görünür.") +
+        ' <a class="bag" href="ureticiler.html">Alıcı görünümüne geç</a></p></li>';
+    }
+    h += liste.map(k => {
+      const kimden = k.gonderen + ", " + AKIS.sayi(k.talep.adet) + " adet";
+      return '<li><button type="button" class="kutu-satir ' + k.durum + '" data-anahtar="' + k.anahtar + '" aria-current="' + (k.anahtar === secili) + '">' +
+        '<span class="kutu-isaret" aria-hidden="true"></span>' +
+        '<span class="kutu-durum">' + durumAdi[k.durum] + (k.durum === "yanitlandi" && k.yanit ? '<small>' + kac(yanitOzeti(k.yanit)) + '</small>' : '') + '</span>' +
+        '<span class="kutu-urun">' + kac(k.talep.urun) + '</span>' +
+        '<span class="kutu-kimden">' + kac(kimden) + '</span>' +
+        (k.ornek ? '<span class="kutu-ornek">Örnek talep</span>' : '') +
+      '</button></li>';
+    }).join("");
+    el("kutu").innerHTML = h;
+    const bekleyen = liste.filter(k => k.durum === "yeni").length;
+    el("kutuBaslik").innerHTML = 'Gelen talepler <span class="kutu-sayi">' + (bekleyen ? bekleyen + " yanıt bekliyor" : "yanıt bekleyen yok") + '</span>';
+    if (odak) { const b = el("kutu").querySelector('[data-anahtar="' + odak + '"]'); if (b) b.focus(); }
+  }
+
+  el("kutu").addEventListener("click", e => {
+    const b = e.target.closest(".kutu-satir");
+    if (!b) return;
+    sec(b.dataset.anahtar, true);
+  });
+  function sec(anahtar, odakla) {
+    secili = anahtar;
+    yanitImzasi = null;
+    try { history.replaceState(null, "", "#" + anahtar); } catch (e) {}
+    ciz();
+    if (odakla && matchMedia("(max-width: 1000px)").matches) {
+      el("ayrinti").scrollIntoView({ block: "start" });
+      el("gelenBaslik").focus({ preventScroll: true });
+    }
+  }
+  /* Adres yalnız #ornek-2 gibi değişirse (bağlantı, geri/ileri) sayfa yenilenmez */
+  window.addEventListener("hashchange", () => {
+    const h = location.hash.slice(1);
+    if (h && h !== secili && veri.length && kalemler(AKIS.gonderim()).some(k => k.anahtar === h)) sec(h, false);
+  });
+  el("kutuyaDon").addEventListener("click", e => {
+    e.preventDefault();
+    const b = el("kutu").querySelector('[data-anahtar="' + secili + '"]') || el("kutu").querySelector("button");
+    el("kutuBaslik").scrollIntoView({ block: "start" });
+    if (b) b.focus({ preventScroll: true });
+  });
+
+  /* ---------- Üst kısım: kim olarak bakılıyor ---------- */
+  function baslikCiz(g) {
+    const u = harita.get(kim);
+    el("baslik").innerHTML = u ? '<span class="kimlik">' + kac(u.id) + '</span>' + kac(u.ad) : kac(kim);
+    document.title = "Üretici görünümü, " + kim;
+    const l = adaylar(g);
+    el("kimSecimi").hidden = l.length < 2;
+    const odak = document.activeElement && document.activeElement.closest && document.activeElement.closest("#kimDugmeleri") ? document.activeElement.dataset.id : null;
+    el("kimDugmeleri").innerHTML = l.map(id =>
+      '<button type="button" data-id="' + kac(id) + '" aria-pressed="' + (id === kim) + '">' + kac(id) + '</button>').join("");
+    if (odak) { const b = el("kimDugmeleri").querySelector('[data-id="' + odak + '"]'); if (b) b.focus(); }
+    el("cizgi").innerHTML = AKIS.ureticiCizgisi("talep", { kim });
+    el("kendiTalebi").href = "talep.html?gonderen=" + encodeURIComponent(kim);
+  }
+
+  el("kimDugmeleri").addEventListener("click", e => {
+    const b = e.target.closest("button[data-id]");
+    if (!b || b.dataset.id === kim) return;
+    AKIS.ureticiKimYaz(b.dataset.id);
+    yanitImzasi = null;
+    secili = null;
+    ciz();
+    const yeni = el("kimDugmeleri").querySelector('[data-id="' + b.dataset.id + '"]');
+    if (yeni) yeni.focus();
+    const u = harita.get(b.dataset.id);
+    el("canli").textContent = "Şimdi " + b.dataset.id + (u ? " " + u.ad : "") + " olarak bakıyorsunuz.";
+  });
+
+  /* ---------- Seçili talep ---------- */
+  function talepCiz(k, g) {
+    const u = harita.get(kim);
+    if (!k) {
+      el("talepAlani").innerHTML = '<div class="bos-durum"><p>Size gelmiş bir talep yok. Alıcı talebi göndermeden burada bir şey görünmez.</p>' +
+        '<a class="ikincil" href="ureticiler.html">Alıcı görünümüne geç</a></div>';
+      return;
+    }
+    const talep = k.talep;
+    const km = Math.round(AKIS.mesafe(talep.teslimYeri, u));
+    const malzemeVar = (u.malzemeler || []).some(m => kucuk(m) === kucuk(talep.malzeme));
+    let kimden;
+    if (k.ornek) {
+      kimden = 'Gönderen: <b>' + kac(k.gonderen) + '</b>, alıcı. ' + kac(k.gun) + ' tarihinde geldi.';
+    } else {
+      const il = iletim(g);
+      const sahip = AKIS.talepSahibi(talep);
+      const alicida = !!(g && (g.alicilar.indexOf(kim) >= 0 || il));
+      if (il) {
+        const y = harita.get(il.yonlendiren);
+        const ref = AKIS.ureticiYaniti(il.yonlendiren, g);
+        kimden = '<b>' + kac(il.yonlendiren + (y ? " " + y.ad : "")) + '</b> kendisine yer olmadığı için sizi önerdi; ' +
+          (sahip.rol === "uretici" ? 'talebi açan üretici, ' : 'alıcı, ') + kac(sahip.ad) + ', talebi size iletti.' +
+          (ref && ref.durum === "onerdi" && ref.oneri === kim && ref.not ? ' Notu: <q>' + kac(ref.not) + '</q>' : '');
+      } else if (alicida) {
+        kimden = sahip.rol === "uretici"
+          ? 'Gönderen: <b>' + kac(sahip.ad) + '</b>, üretici. Kendi kapasitesine sığmayan işi, aynı yöntemle çalışan üreticilere açtı; bu işte alıcı o.'
+          : 'Gönderen: <b>' + kac(sahip.ad) + '</b>, alıcı. Bildiği üreticiler dolu olduğu için talep, işi yapabilecek ve henüz tanımadığı üreticilere gitti.';
+      } else {
+        kimden = '<b>' + kac(sahip.ad) + '</b> sizinle doğrudan kalite oturumu açtı.';
+      }
+    }
+    const sirada = k.durum === "yeni" ? "Sırada: aşağıdaki üç yanıttan birini verin."
+      : k.durum === "yanitlandi" ? "Sırada: alıcının kararını bekleyin. Teklifinizi seçerse kalite oturumu açar."
+      : "Sırada: kör değerlendirme. Aynı sınır numunelerine alıcının kararını görmeden karar verin.";
+    let h = '<p class="ayrinti-durum"><b>' + durumAdi[k.durum] + '.</b> ' + sirada + '</p>' +
+      '<p class="gelen-urun">' + kac(talep.urun) + '</p>' +
+      (k.ornek ? '<p class="ornek-uyari">Örnek talep: alıştırma için. Yanıtınız yalnız bu ekranda kalır, kimseye gitmez.</p>' : '') +
+      '<dl class="talep-kunyesi">' +
+        '<div><dt>Yöntem</dt><dd>' + kac(talep.yontem) + '</dd></div>' +
+        '<div><dt>Malzeme</dt><dd>' + kac(talep.malzeme) + (malzemeVar ? '' : '<small>Beyanınızda yok</small>') + '</dd></div>' +
+        '<div><dt>Adet</dt><dd>' + AKIS.sayi(talep.adet) + '</dd></div>' +
+        '<div><dt>Teslim tarihi</dt><dd>' + AKIS.tarih(talep.teslimTarihi) + '</dd></div>' +
+        '<div><dt>Teslim yeri</dt><dd>' + kac(AKIS.yerAdi(talep.teslimYeri)) + '</dd></div>' +
+        '<div><dt>Size uzaklık</dt><dd>' + km + ' km<small>büyük daire uzaklığı</small></dd></div>' +
+      '</dl>' +
+      '<p class="gonderen">' + kimden + '</p>' +
+      (talep.ek ? '<p class="ek-satiri">Ek: <b>' + kac(talep.ek.ad) + '</b>' + (talep.ek.boyut ? ', ' + AKIS.boyutYazi(talep.ek.boyut) : '') +
+        '. Bu örnek sürümde dosya iletilmez; yalnız adı görünür.</p>' : '');
+
+    /* Hafıza: bu üreticiyle önceki işin sonucu; yalnız iki taraf görür */
+    if (!k.ornek) {
+      const hk = AKIS.hafizaKayitlari(kim);
+      if (hk.length) {
+        h += '<p class="uyari-satiri"><b>Önceki iş.</b> ' + kac(AKIS.hafizaSatiri(hk[hk.length - 1], "uretici")) + '</p>' +
+          '<p class="gizlilik-notu">Bu satırı yalnız siz ve alıcı görürsünüz. Eşleştirmeyi etkilemez.</p>';
+      }
+    }
+    el("talepAlani").innerHTML = h;
+  }
+
+  /* ---------- Yanıt ---------- */
+  function tanidiklar(k, g) {
+    const ben = harita.get(kim);
+    const talep = k.talep;
+    const disari = new Set([kim]);
+    if (!k.ornek && g) { g.alicilar.forEach(id => disari.add(id)); g.iletilen.forEach(i => disari.add(i.id)); }
+    const s = AKIS.talepSahibi();
+    if (!k.ornek && s.rol === "uretici") disari.add(s.id);
+    return veri
+      .filter(p => !disari.has(p.id) && kucuk(p.yontem) === kucuk(talep.yontem))
+      .map(p => ({ p, km: AKIS.mesafe(ben, p), bildik: p.yonlendiren === kim,
+        malzemeVar: (p.malzemeler || []).some(m => kucuk(m) === kucuk(talep.malzeme)) }))
+      .sort((a, b) => (a.bildik === b.bildik ? a.km - b.km : (a.bildik ? -1 : 1)));
+  }
+
+  function yanitCiz(k, g) {
+    const canliYanitlanabilir = !!(k && !k.ornek && g && (g.alicilar.indexOf(kim) >= 0 || iletim(g)));
+    const y = k ? k.yanit : null;
+    const il = k && !k.ornek && y && y.durum === "onerdi" ? g.iletilen.find(i => i.id === y.oneri) : null;
+    const red = k && !k.ornek && y && y.durum === "onerdi" && g && (g.reddedilen || []).indexOf(y.oneri) >= 0;
+    const oturum = !!(k && !k.ornek && AKIS.oturumUreticisi() === kim);
+    const imza = JSON.stringify([kim, k && k.anahtar, canliYanitlanabilir, y, !!il, red, oturum]);
+    if (imza === yanitImzasi) return;
+    yanitImzasi = imza;
+    el("yanitAlani").hidden = !k;
+    if (!k) { el("yanitIcerik").innerHTML = ""; return; }
+    if (!k.ornek && !canliYanitlanabilir) {
+      el("yanitIcerik").innerHTML = '<p class="aciklama">Talep size gönderilmediği için yanıt yok; alıcı oturumu doğrudan açtı.</p>';
+      return;
+    }
+    if (y) return gonderilenCiz(k, y, il, red, oturum);
+    formlarCiz(k, g);
+  }
+
+  function gonderilenCiz(k, y, il, red, oturum) {
+    const talep = k.talep;
+    let baslik, metin;
+    if (y.durum === "teklif") {
+      baslik = "Teklif verdiniz.";
+      const fark = AKIS.gunFarki(talep.teslimTarihi, y.termin);
+      metin = '<p>Termin: <b>' + AKIS.tarih(y.termin) + '</b>' +
+        (fark > 0 ? ', alıcının istediği tarihten (' + AKIS.tarih(talep.teslimTarihi) + ') sonra.' : '.') + '</p>';
+    } else if (y.durum === "yer-yok") {
+      baslik = "Karşılayamıyorum dediniz.";
+      metin = '<p>Alıcıya "yerim yok" yanıtı gitti.</p>';
+    } else {
+      const o = harita.get(y.oneri);
+      baslik = "Başka üretici önerdiniz.";
+      metin = '<p>Önerdiğiniz üretici: <b>' + kac(y.oneri + (o ? " " + o.ad : "")) + '</b>. Alıcıya yanıtınız "yerim yok" olarak gitti.</p>' +
+        '<p>' + (k.ornek ? 'Örnek talepte öneri kimseye iletilmez.'
+          : il ? 'Alıcı onayladı; talep ' + kac(y.oneri) + ' üreticisine iletildi.'
+          : red ? 'Alıcı öneriyi iletmedi; talep ' + kac(y.oneri) + ' üreticisine gitmedi.'
+          : 'Talep, alıcı onaylarsa iletilir. Onay bekleniyor.') + '</p>';
+    }
+    if (y.not) metin += '<p>Notunuz: <q>' + kac(y.not) + '</q></p>';
+    let alt;
+    if (k.ornek) {
+      alt = '<p class="alicida">Örnek talep; yanıt yalnız bu ekranda.' + (k.sabit ? ' Bu örneğin yanıtı sabit, geri alınmaz.' : '') + '</p>' +
+        (k.sabit ? '' : '<button type="button" class="bag" id="geriAl">Yanıtı geri al</button>');
+    } else {
+      let uyari = "";
+      if (il) uyari = "Talep iletildi; yanıtınızı geri alsanız da iletim geri alınmaz.";
+      else if (oturum && y.durum === "teklif") uyari = "Alıcı sizinle oturum açtı; yanıtı geri almak oturumu kapatmaz.";
+      alt = '<p class="alicida">Alıcının üretici listesinde bu yanıt görünüyor' + (y.zaman ? ' (' + saat(y.zaman) + ')' : '') + '.' +
+        (uyari ? ' ' + kac(uyari) : '') + '</p>' +
+        '<button type="button" class="bag" id="geriAl">Yanıtı geri al</button>';
+    }
+    el("yanitIcerik").innerHTML = '<div class="gonderilen">' +
+      '<h3 tabindex="-1" id="gonderilenBaslik">' + baslik + '</h3>' + metin + alt + '</div>';
+  }
+  function saat(ms) {
+    const t = new Date(ms);
+    return AKIS.bugun(t) + ", " + String(t.getHours()).padStart(2, "0") + ":" + String(t.getMinutes()).padStart(2, "0");
+  }
+
+  /* Tanıdık listesi: gerçek radyo düğmeleri. Adı kimlik ve ad; ayrıntı
+   * (yer, malzeme beyanı, uzaklık) açıklama olarak okunur. */
+  function tanidikListesi(k, g) {
+    const talep = k.talep;
+    const liste = tanidiklar(k, g).filter(x => !yalnizMalzeme || x.malzemeVar);
+    if (!liste.length) return '<p class="aciklama">' + (yalnizMalzeme ? kac(talep.malzeme) + ' beyan eden, önerilebilecek üretici yok.' : 'Önerilebilecek başka üretici yok.') + '</p>';
+    return '<ul class="tanidik-listesi">' + liste.map(x => {
+      const p = x.p, i = kac(p.id);
+      return '<li><label>' +
+        '<input type="radio" name="oneri" value="' + i + '" aria-labelledby="ta-' + i + '" aria-describedby="te-' + i + '">' +
+        '<span class="isaretci" aria-hidden="true"></span>' +
+        '<span class="kimlik" aria-hidden="true">' + i + '</span>' +
+        '<span><span class="ad" id="ta-' + i + '"><span class="gizli-metin">' + i + ' </span>' + kac(p.ad) + '</span>' +
+          '<span class="yer" id="te-' + i + '">' + kac(p.il + ", " + p.ilce) + '; ' +
+          kac(talep.malzeme) + (x.malzemeVar ? ' beyanı var' : ' beyanı yok') +
+          (x.bildik ? '; daha önce siz yönlendirdiniz' : '') + '<span class="gizli-metin">; size ' + Math.round(x.km) + ' km</span></span></span>' +
+        '<span class="uzaklik" aria-hidden="true">' + Math.round(x.km) + ' km<small>size uzaklık</small></span>' +
+      '</label></li>';
+    }).join("") + '</ul>';
+  }
+
+  function formlarCiz(k, g) {
+    const talep = k.talep;
+    el("yanitIcerik").innerHTML =
+      '<div class="eylemler" role="group" aria-labelledby="yanitBaslik">' +
+        '<button type="button" class="eylem" data-panel="teklif" aria-expanded="false" aria-controls="panelTeklif"><b>Teklif ver</b><span>Termin tarihinizi yazın.</span></button>' +
+        '<button type="button" class="eylem" data-panel="yok" aria-expanded="false" aria-controls="panelYok"><b>Karşılayamıyorum</b><span>Yerim yok; bu işi alamam.</span></button>' +
+        '<button type="button" class="eylem" data-panel="oneri" aria-expanded="false" aria-controls="panelOneri"><b>Başka üretici öner</b><span>Yerim yok ama bu işi yapabilecek birini tanıyorum.</span></button>' +
+      '</div>' +
+
+      '<form class="eylem-formu" id="panelTeklif" data-tur="teklif" novalidate hidden>' +
+        '<div class="alanlar iki">' +
+          '<label class="alan"><span>Termin tarihi</span><input type="date" id="termin" required value="' + kac(talep.teslimTarihi) + '" aria-describedby="terminNot">' +
+            '<small id="terminNot">Alıcının istediği: ' + AKIS.tarih(talep.teslimTarihi) + '</small></label>' +
+          '<label class="alan kucuk"><span>Not, tek satır (isteğe bağlı)</span><input id="teklifNot" maxlength="140" autocomplete="off"></label>' +
+        '</div>' +
+        '<div class="alt"><button type="submit" class="birincil">Teklifi gönder</button><p class="hata-satiri" role="alert" hidden></p></div>' +
+      '</form>' +
+
+      '<form class="eylem-formu" id="panelYok" data-tur="yer-yok" novalidate hidden>' +
+        '<p class="ilet-kurali">Alıcıya "yerim yok" yanıtı gider. Bu işi yapabilecek birini tanıyorsanız "Başka üretici öner" ile önerebilirsiniz.</p>' +
+        '<div class="alt"><button type="submit" class="birincil">Yanıtı gönder</button></div>' +
+      '</form>' +
+
+      '<form class="eylem-formu" id="panelOneri" data-tur="onerdi" novalidate hidden>' +
+        '<fieldset><legend>Tanıdığınız üreticiler</legend>' +
+          '<p class="aciklama" id="tanidikAciklama">' + kac(talep.yontem) + ' yapanlar, size yakından uzağa.' + (k.ornek ? '' : ' Talebi zaten almış olanlar listede yok.') + '</p>' +
+          '<label class="kutucuk"><input type="checkbox" id="yalnizMalzeme"' + (yalnizMalzeme ? ' checked' : '') + '> Yalnız ' + kac(talep.malzeme) + ' beyan edenler</label>' +
+          '<div id="tanidikKap">' + tanidikListesi(k, g) + '</div>' +
+        '</fieldset>' +
+        '<div class="alanlar"><label class="alan kucuk"><span>Alıcıya not, tek satır (isteğe bağlı)</span><input id="oneriNot" maxlength="140" autocomplete="off"></label></div>' +
+        '<p class="ilet-kurali">Talep, yalnız alıcı onaylarsa önerdiğiniz üreticiye iletilir. Alıcıya sizin yanıtınız "yerim yok" olarak gider.</p>' +
+        '<div class="alt"><button type="submit" class="birincil">Öneriyi gönder</button><p class="hata-satiri" role="alert" hidden></p></div>' +
+      '</form>' +
+      (k.ornek ? '' : '<p class="aciklama yanit-notu">Siz yanıt vermezseniz alıcı bu üretici için önceden yazılmış örnek yanıtı görür.</p>');
+  }
+
+  /* Panel aç/kapa: aynı anda tek panel */
+  el("yanitIcerik").addEventListener("click", e => {
+    const b = e.target.closest(".eylem");
+    if (b) {
+      const acik = b.getAttribute("aria-expanded") === "true";
+      el("yanitIcerik").querySelectorAll(".eylem").forEach(x => {
+        const bu = x === b && !acik;
+        x.setAttribute("aria-expanded", String(bu));
+        el(x.getAttribute("aria-controls")).hidden = !bu;
+      });
+      if (!acik) {
+        const panel = el(b.getAttribute("aria-controls"));
+        const ilk = panel.querySelector('input[type="date"], input[name="oneri"], button[type=submit]');
+        if (ilk) ilk.focus();
+      }
+      return;
+    }
+    if (e.target.id === "geriAl") {
+      const k = seciliKalem();
+      if (k && k.ornek) AKIS.ornekYanitYaz(kim, k.anahtar, null);
+      else AKIS.ureticiYanitSil(kim);
+      el("canli").textContent = k && k.ornek ? "Örnek talebe verdiğiniz yanıt geri alındı." : "Yanıtınız geri alındı. Alıcı yeniden örnek yanıtı görür.";
+      ciz();
+      const ilk = el("yanitIcerik").querySelector(".eylem");
+      if (ilk) ilk.focus();
+    }
+  });
+  /* Malzeme süzgeci: yalnız listeyi yeniden çizer; yazılan not kalır */
+  el("yanitIcerik").addEventListener("change", e => {
+    if (e.target.id !== "yalnizMalzeme") return;
+    yalnizMalzeme = e.target.checked;
+    const secim = el("yanitIcerik").querySelector('input[name="oneri"]:checked');
+    el("tanidikKap").innerHTML = tanidikListesi(seciliKalem(), AKIS.gonderim());
+    if (secim) { const r = el("tanidikKap").querySelector('input[value="' + secim.value + '"]'); if (r) r.checked = true; }
+  });
+
+  el("yanitIcerik").addEventListener("submit", e => {
+    e.preventDefault();
+    const f = e.target;
+    const k = seciliKalem();
+    if (!k) return;
+    const hata = f.querySelector(".hata-satiri");
+    const goster = (m, odak) => { if (hata) { hata.hidden = false; hata.textContent = m; } if (odak) odak.focus(); };
+    let yanit;
+    if (f.dataset.tur === "teklif") {
+      const termin = el("termin").value;
+      if (!AKIS.tarihGecerli(termin)) return goster("Termin tarihini yazın.", el("termin"));
+      yanit = { durum: "teklif", termin, not: el("teklifNot").value.trim() };
+    } else if (f.dataset.tur === "yer-yok") {
+      yanit = { durum: "yer-yok" };
+    } else {
+      const r = f.querySelector('input[name="oneri"]:checked');
+      if (!r) return goster("Önereceğiniz üreticiyi seçin.", f.querySelector('input[name="oneri"]'));
+      yanit = { durum: "onerdi", oneri: r.value, not: el("oneriNot").value.trim() };
+    }
+    const tamam = k.ornek ? AKIS.ornekYanitYaz(kim, k.anahtar, yanit) : AKIS.ureticiYanitYaz(kim, yanit);
+    if (!tamam) return goster("Yanıt kaydedilemedi: tarayıcı depolamaya izin vermiyor.");
+    el("canli").textContent = yanit.durum === "teklif" ? "Teklifiniz gönderildi." : yanit.durum === "yer-yok" ? "Yanıtınız gönderildi: yerim yok." : "Öneriniz gönderildi; alıcının onayı bekleniyor.";
+    ciz();
+    const h = el("gonderilenBaslik");
+    if (h) h.focus();
+  });
+
+  /* ---------- Kör değerlendirme ---------- */
+  function korCiz(k) {
+    if (!k) {
+      el("korIcerik").innerHTML = '<p class="aciklama">Alıcı sizinle oturum açınca değerlendirme burada başlar.</p>';
+      return;
+    }
+    if (k.ornek) {
+      el("korIcerik").innerHTML = '<p class="aciklama">' + (k.durum === "oturum"
+        ? "Örnek talep. Bu durumda burada \"Değerlendirmeye başla\" çıkar: aynı 12 sınır numunesine alıcının kararını görmeden karar verirsiniz. Canlı talepte alıcı oturum açınca açılır."
+        : "Alıcı teklifinizi görüp oturum açarsa değerlendirme burada başlar: aynı 12 sınır numunesine iki taraf da birbirini görmeden karar verir.") + '</p>';
+      return;
+    }
+    const oturum = AKIS.oturumUreticisi() === kim;
+    const kayit = AKIS.ureticiKaydi();
+    const benim = kayit && kayit.uretici === kim ? kayit : null;
+    let h;
+    if (!oturum) {
+      h = '<p class="aciklama">Alıcı henüz sizinle kalite oturumu açmadı. Teklifinizi görüp oturum açarsa değerlendirme burada başlar: aynı 12 sınır numunesine iki taraf da birbirini görmeden karar verir.</p>';
+    } else if (benim && benim.tamam) {
+      const alici = AKIS.degerlendirmeBitti();
+      h = '<p class="aciklama">12 numunenin hepsine karar verdiniz. ' +
+        (alici ? "Alıcı da bitirdi; iki tarafın kararları sahne ekranında yan yana." : "Alıcı henüz bitirmedi. Sonuçlar iki taraf da bitirince açılır; o zamana kadar kimse öbürünün kararını görmez.") + '</p>' +
+        (alici ? '<a class="birincil" href="gri-bolge.html?sahne#2">Sonuçları gör</a>' : '<a class="bag" href="degerlendirme.html?rol=uretici">Değerlendirme ekranını aç</a>');
+    } else if (benim && benim.adet) {
+      h = '<p class="aciklama">Değerlendirme yarıda: ' + benim.adet + ' / 12 numune. Kaldığınız numuneden sürer.</p>' +
+        '<a class="birincil" href="degerlendirme.html?rol=uretici">Değerlendirmeyi sürdür</a>';
+    } else {
+      h = '<p class="aciklama">Alıcı sizinle kalite oturumu açtı. Aynı 12 sınır numunesine alıcının kararını görmeden karar verin: geçer diye sevk eder misiniz?</p>' +
+        '<a class="birincil" href="degerlendirme.html?rol=uretici">Değerlendirmeye başla</a>';
+    }
+    el("korIcerik").innerHTML = h;
+  }
+
+  /* ---------- Açtığınız talep ("yetiştiremediğim iş") ---------- */
+  function acilanCiz(g) {
+    const s = AKIS.talepSahibi();
+    const benim = s.rol === "uretici" && s.id === kim && AKIS.talepKaydedildi();
+    el("acilanAlani").hidden = !benim;
+    if (!benim) { el("acilan").innerHTML = ""; return; }
+    const t = AKIS.talep();
+    let durum, eylem;
+    if (!g) { durum = "Kaydedildi, henüz gönderilmedi."; eylem = '<a class="ikincil" href="ureticiler.html">Üreticileri gör ve gönder</a>'; }
+    else {
+      const d = AKIS.yanitDurumu(g);
+      const teklif = d.satirlar.filter(x => x.yanit.durum === "teklif").length;
+      const gelen = d.satirlar.filter(x => x.yanit.durum !== "bekliyor").length;
+      durum = d.satirlar.length + " üreticiye gitti; " + gelen + " yanıt, " + teklif + " teklif." +
+        (d.oneriler.some(o => !o.reddedildi) ? " Bir öneri onayınızı bekliyor." : "");
+      eylem = '<a class="ikincil" href="ureticiler.html">Yanıtları gör</a>';
+    }
+    el("acilan").innerHTML = '<p class="acilan-urun">' + kac(t.urun) + '</p><p class="aciklama">' + kac(AKIS.sayi(t.adet)) + ' adet, teslim ' +
+      AKIS.tarih(t.teslimTarihi) + '. ' + kac(durum) + '</p>' + eylem;
+  }
+
+  /* ---------- Beyan ---------- */
+  function beyanCiz() {
+    const u = harita.get(kim);
+    if (!u) { el("beyan").innerHTML = ""; return; }
+    const satir = (ad, deger) => '<div><dt>' + ad + '<span>beyan</span></dt><dd>' + kac(deger) + '</dd></div>';
+    const liste = v => (Array.isArray(v) && v.length ? v.join(", ") : "beyan yok");
+    el("beyan").innerHTML =
+      satir("Yöntem", u.yontem || "beyan yok") +
+      satir("Malzemeler", liste(u.malzemeler)) +
+      satir("Makine", u.makine || "beyan yok") +
+      satir("Çalışan", u.calisan != null ? String(u.calisan) : "beyan yok") +
+      satir("Belgeler", liste(u.belgeler)) +
+      satir("Ürün örnekleri", liste(u.urunOrnekleri)) +
+      (u.osb ? satir("Bulunduğu yer", u.il + ", " + u.ilce + "; " + u.osb) : satir("Bulunduğu yer", u.il + ", " + u.ilce));
+  }
+
+  /* ---------- Sırada: başlığın altında, bütün kutu için ---------- */
+  function siradaCiz(liste) {
+    const canli = liste.find(k => k.anahtar === "canli");
+    const yeni = liste.filter(k => k.durum === "yeni");
+    let m;
+    if (canli && canli.durum === "oturum") {
+      const kk = AKIS.ureticiKaydi();
+      const bitti = kk && kk.uretici === kim && kk.tamam;
+      m = bitti ? "Değerlendirmeyi bitirdiniz. Sonuçlar iki taraf da bitirince açılır." : "Sırada: alıcı sizinle oturum açtı; kör değerlendirmeye başlayın.";
+    } else if (canli && canli.durum === "yeni") m = "Sırada: canlı talep yanıtınızı bekliyor.";
+    else if (yeni.length) m = "Sırada: " + yeni.length + " örnek talep yanıt bekliyor. Canlı talep gelince en üstte görünür.";
+    else m = "Yanıt bekleyen talep yok.";
+    el("sirada").textContent = m;
+  }
+
+  function seciliKalem() {
+    return kalemler(AKIS.gonderim()).find(k => k.anahtar === secili) || null;
+  }
+
+  function ciz() {
+    const g = AKIS.gonderim();
+    kim = kimBelirle(g);
+    /* Değerlendirme ekranı aynı kimliği okusun */
+    if (AKIS.ureticiKim() !== kim) AKIS.ureticiKimYaz(kim);
+    baslikCiz(g);
+    const liste = kalemler(g);
+    /* Seçim: adresteki, yoksa canlı talep, yoksa yanıt bekleyen ilk örnek */
+    if (!liste.some(k => k.anahtar === secili)) {
+      const h = location.hash.slice(1);
+      secili = liste.some(k => k.anahtar === h) ? h
+        : liste.some(k => k.anahtar === "canli") ? "canli"
+        : (liste.find(k => k.durum === "yeni") || liste[0] || {}).anahtar || null;
+    }
+    const k = liste.find(x => x.anahtar === secili) || null;
+    kutuCiz(liste, g);
+    talepCiz(k, g);
+    yanitCiz(k, g);
+    korCiz(k);
+    acilanCiz(g);
+    beyanCiz();
+    siradaCiz(liste);
+  }
+
+  /* Alıcı aynı tarayıcıda başka sekmede ilerlerse bu ekran kendini yeniler.
+   * Yanıt formu yalnız yanıtın durumu değişince yeniden çizilir (yazılan not silinmesin). */
+  window.addEventListener("storage", e => {
+    if (!veri.length) return;
+    if (e.key === null || (e.key && e.key.indexOf("ortak.") === 0)) ciz();
+  });
+
+  AKIS.ureticileriYukle().then(d => {
+    veri = d.ureticiler;
+    harita = new Map(veri.map(u => [u.id, u]));
+    if (d.not) el("kurguNotu").textContent = d.not + " Bu ekrandaki yanıtlar ve kararlar yalnız bu tarayıcıda saklanır; gerçek bir alıcıya ya da üreticiye bir şey gönderilmez. \"Örnek talep\" yazanlar alıştırma içindir.";
+    el("yukleniyor").hidden = true;
+    el("duzen").hidden = false;
+    ciz();
+  }).catch(() => {
+    el("cizgi").innerHTML = AKIS.ureticiCizgisi("talep");
+    el("yukleniyor").textContent = "Üretici verisi (../veri/ureticiler.json) yüklenemedi. Sayfaları bir statik sunucudan açın, örneğin uygulama klasöründe: python3 -m http.server";
+  });
+})();
+</script>
+</body>
+</html>

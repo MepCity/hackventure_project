@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#141517">
+<title>Üreticiler</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="uygulama-govde">
+<div id="surec"></div>
+
+<main class="ekran">
+  <header class="ekran-baslik">
+    <h1 id="baslik">Bu işi yapabilecek üreticiler</h1>
+    <p id="talepOzeti"></p>
+    <p class="talep-sahibi" id="sahip"></p>
+  </header>
+
+  <div class="suzgec">
+    <dl>
+      <div><dt>Yöntem</dt><dd id="fYontem"></dd></div>
+      <div><dt>Malzeme</dt><dd id="fMalzeme"></dd></div>
+    </dl>
+    <div class="mesafe-secimi">
+      <span id="mesafeEtiket">Teslim yerine en fazla</span>
+      <div class="secim" role="group" aria-labelledby="mesafeEtiket" aria-describedby="mesafeNot" id="mesafeDugmeleri"></div>
+      <small class="suzgec-not" id="mesafeNot" hidden>Talep gönderildi; uzaklık artık değişmez. Değiştirmek için gönderimi geri alın.</small>
+    </div>
+    <a class="bag" href="talep.html">Talebi değiştir</a>
+  </div>
+
+  <p class="durum-satiri" id="yukleniyor">Üretici verisi yükleniyor.</p>
+
+  <div class="ureticiler-duzeni" id="duzen" hidden>
+    <figure class="sema-alani">
+      <svg class="mesafe-semasi" id="sema" viewBox="-350 -350 700 700" role="img" aria-labelledby="semaAciklama"></svg>
+      <ul class="sema-lejant" id="lejant" aria-hidden="true"></ul>
+      <figcaption id="semaAciklama"></figcaption>
+    </figure>
+
+    <section aria-labelledby="listeBaslik">
+      <div class="sirada-alani">
+        <p class="durum-satiri" id="gonderimDurumu" hidden></p>
+        <p class="sirada" id="sirada"></p>
+        <div class="sirada-eylem">
+          <button type="button" class="birincil" id="gonder"></button>
+          <button type="button" class="bag" id="geriAl" hidden>Gönderimi geri al</button>
+        </div>
+      </div>
+
+      <h2 id="listeBaslik" class="gizli-metin">Üretici listesi</h2>
+      <div class="liste-basligi" id="listeBasligi" aria-hidden="true">
+        <span></span><span>Üretici</span><span>Yanıt</span><span>Termin</span><span>Uzaklık</span>
+      </div>
+      <ul class="uretici-listesi" id="liste"></ul>
+      <div class="bos-durum" id="bosListe" hidden></div>
+      <p class="gizli-metin" id="canli" aria-live="polite"></p>
+
+      <p class="kurgu-notu" id="kurguNotu">Üreticiler kurgusal örnek veridir. Gösterilen her bilgi üreticinin kendi beyanıdır; doğrulanmadı. Üretici görünümünde verilen yanıtlar o üretici için geçerlidir; diğerleri önceden yazılmış bir senaryodur.</p>
+    </section>
+  </div>
+</main>
+
+<script src="veri.js"></script>
+<script>
+(function () {
+  "use strict";
+  const el = id => document.getElementById(id);
+  const kac = s => ORTAK.kacis(s);
+  el("surec").innerHTML = AKIS.surecHTML("ureticiler");
+
+  const talep = AKIS.talep();
+  const alici = talep.teslimYeri;
+  const sahip = AKIS.talepSahibi(talep);
+  el("talepOzeti").textContent = talep.urun + ", " + AKIS.sayi(talep.adet) + " adet, teslim " +
+    AKIS.tarih(talep.teslimTarihi) + ". Uzaklık teslim yerinden ölçülür: " + AKIS.yerAdi(alici) + "." +
+    (talep.ek ? " Ek: " + talep.ek.ad + " (yalnız adı gider)." : "");
+  el("sahip").innerHTML = 'Talebi açan: <b>' + kac(sahip.ad) + '</b>, ' + kac(sahip.aciklama) + '.';
+  el("fYontem").textContent = talep.yontem;
+  el("fMalzeme").textContent = talep.malzeme;
+
+  /* Belirtme hâli eki: U-10'u, U-02'yi, U-01'i (sayının okunuşuna göre) */
+  function belirtme(id) {
+    const n = Number(id.replace(/\D/g, "")) || 0;
+    const birler = ["", "'i", "'yi", "'ü", "'ü", "'i", "'yı", "'yi", "'i", "'u"];
+    const onlar = ["'ı", "'u", "'yi", "'u", "'ı", "'yi", "'ı", "'i", "'i", "'ı"];
+    return id + (n % 10 ? birler[n % 10] : onlar[Math.floor(n / 10) % 10]);
+  }
+
+  /* ---------- Mesafe şeması ölçeği ----------
+   * 250 km'ye kadar karekök ölçek: yakındaki üreticiler merkezde üst üste binmesin.
+   * 250 km'den uzaktakiler dış banda, gerçek yönlerinde konur; uzaklıkları yazılır. */
+  const R250 = 270, R_DIS = 306;
+  const yaricap = km => (km <= 250 ? R250 * Math.sqrt(km / 250) : R_DIS);
+  const konum = (km, yon) => {
+    const r = yaricap(km), a = yon * Math.PI / 180;
+    return { x: r * Math.sin(a), y: -r * Math.cos(a), a };
+  };
+  const yuvarla = v => Math.round(v * 10) / 10;
+  /* Etiket boyu: şema küçüldükçe (telefon) yazı birimleri büyür, ekranda okunur kalsın */
+  function etiketOlcek() {
+    const w = el("sema").getBoundingClientRect().width || 600;
+    return Math.min(1.9, Math.max(1, 560 / w));
+  }
+
+  let veri = [];
+  let harita = new Map();
+  let gonderim = AKIS.gonderim();
+  let maxKm = gonderim ? gonderim.maxKm : talep.maxKm;
+  let secili = null;
+  let etkin = null;
+  let saat = null;
+
+  /* ---------- Mesafe düğmeleri ---------- */
+  function mesafeDugmeleri() {
+    el("mesafeDugmeleri").innerHTML = AKIS.mesafeSecenekleri.map(k =>
+      '<button type="button" data-km="' + k + '" aria-pressed="' + (k === maxKm) + '"' + (gonderim ? " disabled" : "") + '>' +
+      (k ? k + " km" : "sınırsız") + '</button>').join("");
+    el("mesafeNot").hidden = !gonderim;
+  }
+  function mesafeSec(km) {
+    if (gonderim) return;
+    maxKm = km;
+    /* Talep kayıtlıysa seçim talebe de yazılır: talep ekranına dönünce aynı görünsün */
+    if (AKIS.talepKaydedildi()) { const t = AKIS.oku("talep"); t.maxKm = km; AKIS.yaz("talep", t); }
+    mesafeDugmeleri();
+    ciz();
+  }
+  el("mesafeDugmeleri").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if (!b || gonderim) return;
+    mesafeSec(Number(b.dataset.km));
+    const yeni = el("mesafeDugmeleri").querySelector('[data-km="' + maxKm + '"]');
+    if (yeni) yeni.focus();
+  });
+
+  /* ---------- Yanıtlar ----------
+   * Gerçek yanıt (üretici görünümünde verilmiş) o üretici için senaryonun yerine geçer;
+   * diğerleri senaryodan gelir. Yönlendirmeler alıcı "Talebi ilet" deyince listeye girer.
+   * Hesap AKIS.yanitDurumu içinde; burada yalnız gösterilir. */
+  let durum = null;   /* son hesaplanan yanıt durumu */
+  function durumHesapla() { durum = gonderim ? AKIS.yanitDurumu(gonderim) : null; return durum; }
+  function satir(id) { return durum ? durum.satirlar.find(s => s.id === id) || null : null; }
+  function oneri(id) { return durum ? durum.oneriler.find(o => o.id === id) || null : null; }
+  /* Listedeki satırın yanıtı: { durum, oneri?, termin?, not?, gercek, yonlendiren?, ornekTermin? }
+   * Önceden yazılmış tekliflerin termini örnektir (istenen tarihe göre sabit kayma). */
+  function yanit(id) {
+    const s = satir(id);
+    if (s) {
+      const y = Object.assign({ id, yonlendiren: s.yonlendiren }, s.yanit);
+      if (y.durum === "teklif" && !y.termin && !y.gercek) { y.termin = AKIS.senaryoTermin(id, talep.teslimTarihi); y.ornekTermin = true; }
+      return y;
+    }
+    const o = oneri(id);
+    if (o) return { id, durum: "oneri", yonlendiren: o.yonlendiren, not: o.not, gercek: o.gercek, reddedildi: o.reddedildi };
+    return null;
+  }
+  function kayit(u) {
+    return { u, km: AKIS.mesafe(alici, u), yon: AKIS.yon(alici, u) };
+  }
+  const oturumdaki = () => { const s = AKIS.secilen(); return s && !s.varsayilan ? s.id : null; };
+
+  /* Listede görünenler: süzgeçten geçenler; gönderimden sonra alıcılar, iletilenler
+   * ve öneriler */
+  function gorunenler() {
+    const uygun = AKIS.uygunlar(veri, talep, maxKm);
+    if (!gonderim) return { liste: uygun.filter(x => x.icinde), soluk: uygun.filter(x => !x.icinde), hepsi: uygun };
+    const ids = durum.satirlar.map(s => s.id).concat(durum.oneriler.map(o => o.id));
+    const liste = ids.map(id => harita.get(id)).filter(Boolean).map(kayit).sort((a, b) => a.km - b.km);
+    const soluk = uygun.filter(x => ids.indexOf(x.u.id) < 0);
+    return { liste, soluk, hepsi: uygun };
+  }
+
+  /* Yanıt hücresi: kısa, karşılaştırılabilir. Ayrıntı satırın altında. */
+  function yanitHucresi(y) {
+    if (!y) return '<span class="yanit henuz">Gönderilmedi</span>';
+    if (y.durum === "bekliyor") return '<span class="yanit"><span class="bekliyor">Yanıt bekleniyor</span></span>';
+    if (y.durum === "teklif") return '<span class="yanit"><b>Teklif verdi</b></span>';
+    if (y.durum === "yer-yok") return '<span class="yanit">Yerim yok</span>';
+    if (y.durum === "onerdi") return '<span class="yanit">Yerim yok<small>' + kac(belirtme(y.oneri)) + ' önerdi</small></span>';
+    if (y.durum === "oneri") return '<span class="yanit">' + (y.reddedildi ? 'İletilmedi' : '<b>Onayınızı bekliyor</b>') +
+      '<small>' + kac(y.yonlendiren) + ' önerdi' + (y.reddedildi ? '' : '; talep henüz iletilmedi') + '</small></span>';
+    return '<span class="yanit"></span>';
+  }
+  function terminHucresi(y) {
+    if (!y || y.durum !== "teklif" || !y.termin) return '<span class="termin bos" aria-hidden="true"></span>';
+    return '<span class="termin"><span class="gizli-metin">termin </span>' + AKIS.tarih(y.termin) +
+      '<small>' + AKIS.terminFarki(y.termin, talep.teslimTarihi) + (y.ornekTermin ? ', örnek' : '') + '</small></span>';
+  }
+
+  /* ---------- Şema ---------- */
+  function semaCiz(g) {
+    const o = etiketOlcek();
+    const fs = 14 * o;
+    let s = "";
+    /* Eksenler ve yön harfleri */
+    s += '<path class="ms-eksen" d="M0 -' + R250 + ' V' + R250 + ' M-' + R250 + ' 0 H' + R250 + '"/>';
+    [["K", 0, -326], ["D", 332, 5], ["G", 0, 340], ["B", -332, 5]].forEach(h => {
+      s += '<text class="ms-yon" x="' + h[1] + '" y="' + h[2] + '" text-anchor="middle" style="font-size:' + yuvarla(14 * o) + 'px">' + h[0] + '</text>';
+    });
+    const disVar = g.liste.concat(g.soluk).some(x => x.km > 250);
+    if (disVar) s += '<circle class="ms-dis-bant" r="' + R_DIS + '"/>';
+    /* Halkalar; seçili üst sınır kesik ve kalın */
+    [25, 50, 100, 250].forEach(km => {
+      const r = yaricap(km);
+      const sinir = km === maxKm ? " sinir" : "";
+      s += '<circle class="ms-halka' + sinir + '" r="' + yuvarla(r) + '"/>';
+      const a = 152 * Math.PI / 180;
+      s += '<text class="ms-halka-yazi' + sinir + '" x="' + yuvarla(r * Math.sin(a)) + '" y="' + yuvarla(-r * Math.cos(a)) + '" ' +
+        'text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="#1c1d1f" stroke-width="7" style="font-size:' + yuvarla(13 * o) + 'px">' + km + ' km</text>';
+    });
+
+    /* Yönlendirme çizgisi: önerenden önerilene. Onay bekleyen öneride soluk,
+     * talep iletildiyse tam; iletilmeyen öneride çizgi yok. */
+    const cizgi = (kimden, kime, bekliyor) => {
+      const a = harita.get(kimden), b = harita.get(kime);
+      if (!a || !b) return;
+      const ka = kayit(a), kb = kayit(b);
+      const p = konum(ka.km, ka.yon), q = konum(kb.km, kb.yon);
+      s += '<path class="ms-yonlendirme' + (bekliyor ? " bekliyor" : "") + '" data-kime="' + kac(kime) + '" d="M' + yuvarla(p.x) + ' ' + yuvarla(p.y) + ' L' + yuvarla(q.x) + ' ' + yuvarla(q.y) + '"/>';
+    };
+    if (durum) {
+      durum.satirlar.filter(x => x.yonlendiren).forEach(x => cizgi(x.yonlendiren, x.id, false));
+      durum.oneriler.filter(x => !x.reddedildi).forEach(o => cizgi(o.yonlendiren, o.id, true));
+    }
+
+    /* Merkez: teslim yeri */
+    s += '<path class="ms-merkez" d="M-12 0 H12 M0 -12 V12"/><circle class="ms-merkez" r="4.5" fill="#1c1d1f"/>';
+    s += '<text class="ms-merkez-yazi" x="10" y="' + yuvarla(12 + fs) + '" style="font-size:' + yuvarla(fs) + 'px">Teslim yeri, ' + kac(alici.ilce || alici.il) + '</text>';
+
+    /* Süzgeç dışında kalanlar: soluk, etiketsiz */
+    g.soluk.forEach(x => {
+      const p = konum(x.km, x.yon);
+      s += '<g class="ms-nokta disarida" aria-hidden="true"><circle class="isaretci" cx="' + yuvarla(p.x) + '" cy="' + yuvarla(p.y) + '" r="4"/></g>';
+    });
+
+    /* Listedekiler: etiket dışa doğru; çakışan etiket biraz daha dışa itilir */
+    const kutular = [{ x1: 6, y1: 12, x2: 6 + 150 * o, y2: 14 + fs * 1.3 }];
+    const cakisir = k => kutular.some(b => k.x1 < b.x2 && k.x2 > b.x1 && k.y1 < b.y2 && k.y2 > b.y1);
+    g.liste.forEach(x => {
+      const p = konum(x.km, x.yon);
+      const y = yanit(x.u.id);
+      const sinif = y ? " " + y.durum + (y.reddedildi ? " reddedildi" : "") : "";
+      const metin = x.u.id + (x.km > 250 ? "  " + Math.round(x.km) + " km" : "");
+      const gen = metin.length * fs * 0.6;
+      const r = 6.5 * Math.min(o, 1.4);
+      /* Dış banttakilerin etiketi içe doğru yazılır: kenardan taşmasın */
+      const ice = x.km > 250 ? -1 : 1;
+      const sx = Math.sin(p.a) * ice, sy = -Math.cos(p.a) * ice;
+      const capa = sx > 0.25 ? "start" : (sx < -0.25 ? "end" : "middle");
+      let tx, ty, kutu;
+      for (let d = 10 + fs * 0.4; d <= 10 + fs * 5.5; d += fs * 0.85) {
+        tx = p.x + sx * d; ty = p.y + sy * d + fs * 0.36;
+        if (capa === "middle") ty += sy > 0 ? fs * 0.45 : -fs * 0.15;
+        const x1 = capa === "start" ? tx : capa === "end" ? tx - gen : tx - gen / 2;
+        kutu = { x1, y1: ty - fs * 0.95, x2: x1 + gen, y2: ty + fs * 0.25 };
+        if (!cakisir(kutu)) break;
+      }
+      kutular.push(kutu);
+      /* Yer yok: halkanın üstünde eğik çizgi (renk değil, biçim) */
+      const carpi = y && (y.durum === "yer-yok" || y.durum === "onerdi")
+        ? '<path class="carpi" d="M' + yuvarla(p.x - r * 0.72) + ' ' + yuvarla(p.y + r * 0.72) + ' L' + yuvarla(p.x + r * 0.72) + ' ' + yuvarla(p.y - r * 0.72) + '"/>' : '';
+      s += '<g class="ms-nokta' + sinif + (x.u.id === etkin ? " etkin" : "") + '" data-id="' + kac(x.u.id) + '">' +
+        '<circle class="vurgu" cx="' + yuvarla(p.x) + '" cy="' + yuvarla(p.y) + '" r="' + yuvarla(r * 2) + '"/>' +
+        '<circle class="isaretci" cx="' + yuvarla(p.x) + '" cy="' + yuvarla(p.y) + '" r="' + yuvarla(r) + '"/>' + carpi +
+        '<text x="' + yuvarla(tx) + '" y="' + yuvarla(ty) + '" text-anchor="' + capa + '" paint-order="stroke" stroke="#1c1d1f" stroke-width="' + yuvarla(4 * o) + '" style="font-size:' + yuvarla(fs) + 'px">' + kac(metin) + '</text>' +
+        '<circle cx="' + yuvarla(p.x) + '" cy="' + yuvarla(p.y) + '" r="' + yuvarla(Math.max(18, r * 2.8)) + '" fill="transparent"/>' +
+        '</g>';
+    });
+    el("sema").innerHTML = s;
+
+    /* Lejant: biçimler, yalnız o an anlamlı olanlar */
+    const lj = [];
+    const simge = (sinif, ek) => '<svg viewBox="-9 -9 18 18" width="18" height="18"><g class="ms-nokta ' + sinif + '"><circle class="isaretci" r="6"/>' + (ek || '') + '</g></svg>';
+    if (!gonderim) {
+      lj.push(simge("") + "Talep gidecek üretici");
+      if (g.soluk.length) lj.push('<svg viewBox="-9 -9 18 18" width="18" height="18"><g class="ms-nokta disarida"><circle class="isaretci" r="4"/></g></svg>Üst sınırın dışında');
+    } else {
+      lj.push(simge("teklif") + "Teklif verdi");
+      lj.push(simge("bekliyor") + "Yanıt bekleniyor");
+      lj.push(simge("yer-yok", '<path class="carpi" d="M-4.3 4.3 L4.3 -4.3"/>') + "Yerim yok");
+      if (durum && durum.oneriler.length) lj.push(simge("oneri") + "Öneri, onayınızı bekliyor");
+      if (durum && (durum.oneriler.some(x => !x.reddedildi) || durum.satirlar.some(x => x.yonlendiren))) lj.push('<svg viewBox="0 -9 24 18" width="24" height="18"><path class="ms-yonlendirme" d="M1 0 H23"/></svg>Yönlendirme');
+    }
+    if (disVar) lj.push('<svg viewBox="0 -9 24 18" width="24" height="18"><path class="ms-dis-bant" d="M0 0 H24" style="stroke-width:8"/></svg>250 km ötesi: yön doğru, uzaklık yazılı');
+    el("lejant").innerHTML = lj.map(x => '<li>' + x + '</li>').join("");
+
+    el("semaAciklama").textContent = "Mesafe şeması. Teslim yeri ortada, kuzey yukarıda; her üretici gerçek yönünde. " +
+      "Halkalar 25, 50, 100 ve 250 km. Ölçek karekök: yakındakiler ayrışsın diye halkalar eşit aralıklı değil. " +
+      (maxKm ? "Kesik halka seçilen üst sınır, " + maxKm + " km." : "Uzaklık sınırı yok.");
+  }
+
+  /* ---------- Liste ---------- */
+  function listeCiz(g) {
+    /* Yeniden çizimde odak kaybolmasın: odaktaki öğenin kimliği ve türü */
+    const ae = document.activeElement;
+    const odak = ae && ae.closest && ae.closest("#liste") && ae.dataset && ae.dataset.id ? { id: ae.dataset.id, tur: ae.dataset.odak } : null;
+    const oturumId = oturumdaki();
+    const varMi = !!gonderim;
+    el("listeBasligi").hidden = !g.liste.length || !varMi;
+    el("liste").classList.toggle("gonderilmedi", !varMi);
+    el("liste").innerHTML = g.liste.map(x => {
+      const u = x.u, y = yanit(u.id);
+      const acik = secili === u.id;
+      const malzemeVar = (u.malzemeler || []).some(m => m.toLocaleLowerCase("tr") === talep.malzeme.toLocaleLowerCase("tr"));
+      const ek = malzemeVar ? "" : "; " + kac(talep.malzeme) + " beyanı yok";
+      const sinif = (y ? y.durum : "") + (y && y.reddedildi ? " reddedildi" : "") + (u.id === etkin ? " etkin" : "");
+      const oturumda = oturumId === u.id;
+      /* Satırın altında görünen: not, sonraki eylem */
+      let alt = "";
+      if (y && y.not && y.durum !== "oneri") alt += '<p class="satir-not">Notu: <q>' + kac(y.not) + '</q></p>';
+      if (y && y.durum === "teklif") {
+        alt += '<div class="satir-eylem">' + (oturumda
+          ? '<span class="oturum-etiket">Oturum açtınız.</span><a class="ikincil" href="oturum.html" data-id="' + kac(u.id) + '" data-odak="git">Oturuma git</a>'
+          : '<button type="button" class="ikincil oturum-ac" data-id="' + kac(u.id) + '" data-odak="oturum">Bu üreticiyle oturum aç</button>') + '</div>';
+      }
+      /* Onay bekleyen öneri: talep yalnız alıcı onaylarsa iletilir */
+      if (y && y.durum === "oneri") {
+        alt += '<div class="oneri-eylem"><p>' + (y.reddedildi
+          ? kac(y.yonlendiren) + ' bu üreticiyi önerdi; iletmediniz, talep ona gitmedi.'
+          : kac(y.yonlendiren) + ' kendisine yer olmadığı için bu üreticiyi önerdi.' + (y.not ? ' Notu: <q>' + kac(y.not) + '</q>' : '') +
+            ' Onaylarsanız talep bu üreticiye de gider; onaylamazsanız gitmez.') + '</p>' +
+          '<button type="button" class="ikincil talebi-ilet" data-id="' + kac(u.id) + '" data-yonlendiren="' + kac(y.yonlendiren) + '" data-odak="ilet">' + (y.reddedildi ? 'Yine de ilet' : 'Talebi ilet') + '</button>' +
+          (y.reddedildi ? '' : '<button type="button" class="bag iletme" data-id="' + kac(u.id) + '" data-odak="iletme">İletme</button>') + '</div>';
+      }
+      return '<li class="' + sinif.trim() + '" data-id="' + kac(u.id) + '">' +
+        '<button type="button" class="satir-dugme" data-id="' + kac(u.id) + '" data-odak="satir" aria-expanded="' + acik + '" aria-controls="ay-' + kac(u.id) + '">' +
+          '<span class="isaretci" aria-hidden="true"></span>' +
+          '<span class="uretici-hucre"><span class="ad"><span class="kimlik">' + kac(u.id) + '</span> ' + kac(u.ad) + '</span>' +
+            '<span class="yer">' + kac(u.il + ", " + u.ilce) + ek + '</span>' +
+            (y && y.yonlendiren && y.durum !== "oneri" ? '<span class="etiket-yon">' + kac(y.yonlendiren) + ' yönlendirdi</span>' : '') +
+          '</span>' +
+          (varMi ? yanitHucresi(y) + terminHucresi(y) : '') +
+          '<span class="uzaklik">' + Math.round(x.km) + ' km<small>' + AKIS.yonAdi(x.yon) + '</small></span>' +
+        '</button>' + alt +
+        '<div class="ayrinti" id="ay-' + kac(u.id) + '"' + (acik ? "" : " hidden") + '>' +
+          '<p class="beyan-notu">Üreticinin beyanı; doğrulanmadı.</p>' +
+          '<dl>' +
+            (u.osb ? '<dt>Bulunduğu yer</dt><dd>' + kac(u.osb) + '</dd>' : '') +
+            '<dt>Yön</dt><dd>' + Math.round(x.yon) + '°, ' + AKIS.yonAdi(x.yon) + '</dd>' +
+            '<dt>Malzemeler</dt><dd>' + kac((u.malzemeler || []).join(", ")) + '</dd>' +
+            '<dt>Makine</dt><dd>' + kac(u.makine || "beyan yok") + '</dd>' +
+            '<dt>Çalışan</dt><dd>' + kac(u.calisan != null ? u.calisan : "beyan yok") + '</dd>' +
+            '<dt>Ürün örnekleri</dt><dd>' + kac((u.urunOrnekleri || []).join(", ") || "beyan yok") + '</dd>' +
+            '<dt>Belgeler</dt><dd>' + kac((u.belgeler || []).join(", ") || "beyan yok") + '</dd>' +
+            (y && y.yonlendiren && y.durum !== "oneri" ? '<dt>Nasıl geldi</dt><dd>' + kac(y.yonlendiren) + ' kendisine yer olmadığı için önerdi; talebi siz ilettiniz.</dd>' : '') +
+            (y && y.durum !== "bekliyor" && y.durum !== "oneri"
+              ? '<dt>Yanıt</dt><dd class="yanit-kaynagi">' + (y.gercek ? "Üretici görünümünde verildi." : "Önceden yazılmış örnek yanıt" + (y.ornekTermin ? "; termin de örnek." : ".")) + '</dd>' : '') +
+          '</dl>' +
+        '</div>' +
+      '</li>';
+    }).join("");
+    bosDurumCiz(g);
+    if (odak) {
+      const b = el("liste").querySelector('[data-id="' + odak.id + '"][data-odak="' + odak.tur + '"]') ||
+        el("liste").querySelector('.satir-dugme[data-id="' + odak.id + '"]');
+      if (b) b.focus({ preventScroll: true });
+    }
+  }
+
+  /* Boş durum: bu uzaklıkta kimse yok. Kaç km'de kim var, tek tıkla genişlet. */
+  function bosDurumCiz(g) {
+    const b = el("bosListe");
+    if (g.liste.length || gonderim) { b.hidden = true; b.innerHTML = ""; return; }
+    b.hidden = false;
+    const ne = kac(talep.malzeme) + " beyan eden " + kac(talep.yontem) + " üreticisi";
+    if (!g.hepsi.length) {
+      b.innerHTML = '<p><b>Örnek veride ' + ne + ' yok.</b> Malzemeyi ya da yöntemi değiştirin; talep ekranı hangi malzemelerin beyan edildiğini gösterir.</p>' +
+        '<a class="ikincil" href="talep.html">Talebi değiştir</a>';
+      return;
+    }
+    const sonraki = AKIS.mesafeSecenekleri.filter(k => !k || k > maxKm).find(k => g.hepsi.some(x => !k || x.km <= k));
+    const n = g.hepsi.filter(x => !sonraki || x.km <= sonraki).length;
+    const ilk = g.hepsi[0];
+    b.innerHTML = '<p><b>' + maxKm + ' km içinde ' + ne + ' yok.</b> En yakını ' + kac(ilk.u.id) + ', ' + Math.round(ilk.km) + ' km uzakta.</p>' +
+      '<button type="button" class="ikincil" id="genislet" data-km="' + sonraki + '">' +
+        (sonraki ? sonraki + " km'ye çıkar" : "Sınırı kaldır") + ' (' + n + ' üretici)</button>' +
+      '<a class="bag" href="talep.html">Talebi değiştir</a>';
+  }
+  el("bosListe").addEventListener("click", e => {
+    const b = e.target.closest("#genislet");
+    if (!b) return;
+    mesafeSec(Number(b.dataset.km));
+    const ilk = el("liste").querySelector(".satir-dugme");
+    if (ilk) ilk.focus(); else el("gonder").focus();
+  });
+
+  /* ---------- Sırada ne var: durum, sıradaki iş, birincil eylem ---------- */
+  function siradaCiz(g) {
+    const b = el("gonder");
+    const d = el("gonderimDurumu");
+    const s = el("sirada");
+    if (!gonderim) {
+      el("baslik").textContent = "Bu işi yapabilecek üreticiler";
+      d.hidden = true;
+      el("geriAl").hidden = true;
+      b.hidden = g.liste.length === 0;
+      b.disabled = g.liste.length === 0;
+      b.textContent = "Talebi gönder (" + g.liste.length + " üretici)";
+      s.innerHTML = g.liste.length
+        ? "Sırada: listeye bakıp talebi gönderin. Her üretici teklif verir, yerim yok der ya da işi yapabilecek tanıdığını önerir."
+        : "Sırada: uzaklığı büyütün ya da talebi değiştirin.";
+      return;
+    }
+    el("baslik").textContent = "Talebin yanıtları";
+    b.hidden = true;
+    d.hidden = false;
+    el("geriAl").hidden = false;
+    const satirlar = durum.satirlar;
+    const gelen = satirlar.filter(x => x.yanit.durum !== "bekliyor");
+    const bekleyenOneri = durum.oneriler.filter(o => !o.reddedildi);
+    const oneriMetni = bekleyenOneri.map(o => " " + o.yonlendiren + ", " + belirtme(o.id) + " önerdi; iletmek için onayınız gerekir.").join("");
+    const nereye = satirlar.length === gonderim.alicilar.length ? gonderim.alicilar.length + " üreticiye gönderildi"
+      : gonderim.alicilar.length + " üreticiye gönderildi, " + (satirlar.length - gonderim.alicilar.length) + " üreticiye iletildi";
+    const teklif = gelen.filter(x => x.yanit.durum === "teklif").length;
+    if (!durum.bitti) {
+      d.textContent = nereye + ". " + gelen.length + " yanıt geldi, " + (satirlar.length - gelen.length) + " bekleniyor." + oneriMetni;
+    } else {
+      d.textContent = "Yanıtlar tamam: " + teklif + " teklif, " + (gelen.length - teklif) + " yer yok." + oneriMetni;
+    }
+    const oturumId = oturumdaki();
+    if (bekleyenOneri.length) {
+      s.innerHTML = 'Sırada: öneriye karar verin. Talebi iletirseniz önerilen üretici de yanıt verir. <a class="bag" href="#" id="oneriyeGit" data-id="' + kac(bekleyenOneri[0].id) + '">Öneriye git</a>';
+    } else if (oturumId && satirlar.some(x => x.id === oturumId)) {
+      s.innerHTML = 'Sırada: ' + kac(oturumId) + ' ile açtığınız kalite oturumu. <a class="bag" href="oturum.html">Oturuma git</a>';
+    } else if (teklif) {
+      s.textContent = "Sırada: teklif verenlerden birini seçip kalite oturumu açın. İş verilmeden önce iki taraf aynı sınır numunelerine birbirini görmeden karar verir.";
+    } else if (!durum.bitti) {
+      s.textContent = "Sırada: yanıtları bekleyin; geldikçe listede ve şemada görünür.";
+    } else {
+      s.textContent = "Hiçbir üretici teklif vermedi. Daha uzağa sormak için gönderimi geri alıp üst sınırı büyütün.";
+    }
+  }
+  el("sirada").addEventListener("click", e => {
+    const a = e.target.closest("#oneriyeGit");
+    if (!a) return;
+    e.preventDefault();
+    const b = el("liste").querySelector('.talebi-ilet[data-id="' + a.dataset.id + '"]');
+    if (b) { b.scrollIntoView({ block: "center", behavior: hareketsiz() ? "auto" : "smooth" }); b.focus({ preventScroll: true }); etkinYap(a.dataset.id); }
+  });
+  const hareketsiz = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function ciz() {
+    durumHesapla();
+    const g = gorunenler();
+    semaCiz(g);
+    listeCiz(g);
+    siradaCiz(g);
+    duyur();
+  }
+
+  /* Ekran okuyucu: son çizimden bu yana değişen yanıtlar okunur */
+  let oncekiDurum = null;
+  function imzalar() {
+    const m = {};
+    if (!durum) return m;
+    durum.satirlar.forEach(s => { m[s.id] = s.yanit.durum + "|" + (s.yanit.oneri || "") + "|" + (s.yanit.termin || ""); });
+    durum.oneriler.forEach(o => { m[o.id] = "oneri|" + o.yonlendiren + "|" + (o.reddedildi ? 1 : 0); });
+    return m;
+  }
+  function duyur() {
+    const simdi = imzalar();
+    if (oncekiDurum) {
+      const metin = [];
+      Object.keys(simdi).forEach(id => {
+        if (simdi[id] === oncekiDurum[id]) return;
+        const y = yanit(id);
+        const u = harita.get(id);
+        const ad = u ? u.ad : id;
+        if (!y || y.durum === "bekliyor" || y.reddedildi) return;
+        if (y.durum === "teklif") metin.push(ad + " teklif verdi" + (y.termin ? ", termin " + AKIS.tarih(y.termin) : "") + ".");
+        else if (y.durum === "yer-yok") metin.push(ad + ": yerim yok.");
+        else if (y.durum === "onerdi") metin.push(ad + ": yerim yok, " + belirtme(y.oneri) + " önerdi.");
+        else if (y.durum === "oneri") metin.push(y.yonlendiren + " " + ad + " üreticisini önerdi; talebi iletmek için onayınız gerekir.");
+      });
+      if (metin.length) el("canli").textContent = metin.join(" ");
+    }
+    oncekiDurum = simdi;
+  }
+
+  /* ---------- Etkin (vurgulu) üretici: liste ve şema birlikte ---------- */
+  function etkinYap(id) {
+    if (etkin === id) return;
+    etkin = id;
+    document.querySelectorAll(".ms-nokta[data-id]").forEach(n => n.classList.toggle("etkin", n.dataset.id === id));
+    document.querySelectorAll("#liste > li").forEach(n => n.classList.toggle("etkin", n.dataset.id === id));
+    document.querySelectorAll(".ms-yonlendirme[data-kime]").forEach(n => n.classList.toggle("etkin", n.dataset.kime === id));
+  }
+  /* Listede tıklama açar/kapar; şemada tıklama her zaman açar ve satıra götürür */
+  function sec(id, kaydir) {
+    secili = (secili === id && !kaydir) ? null : id;
+    etkin = id;
+    ciz();
+    const li = el("liste").querySelector('li[data-id="' + id + '"]');
+    if (li && kaydir) {
+      li.scrollIntoView({ block: "nearest", behavior: hareketsiz() ? "auto" : "smooth" });
+      li.querySelector(".satir-dugme").focus({ preventScroll: true });
+    }
+  }
+
+  el("liste").addEventListener("mouseover", e => { const li = e.target.closest("li[data-id]"); if (li) etkinYap(li.dataset.id); });
+  el("liste").addEventListener("focusin", e => { const li = e.target.closest("li[data-id]"); if (li) etkinYap(li.dataset.id); });
+  el("liste").addEventListener("focusout", e => { if (!el("liste").contains(e.relatedTarget)) etkinYap(secili); });
+  el("liste").addEventListener("mouseleave", () => { if (!el("liste").contains(document.activeElement)) etkinYap(secili); });
+  el("sema").addEventListener("mouseover", e => { const n = e.target.closest(".ms-nokta[data-id]"); if (n) etkinYap(n.dataset.id); });
+  el("sema").addEventListener("mouseleave", () => etkinYap(secili));
+  el("sema").addEventListener("click", e => { const n = e.target.closest(".ms-nokta[data-id]"); if (n) sec(n.dataset.id, true); });
+
+  el("liste").addEventListener("click", e => {
+    const ac = e.target.closest(".oturum-ac");
+    if (ac) return oturumAc(ac.dataset.id);
+    const ilet = e.target.closest(".talebi-ilet");
+    if (ilet) return talebiIlet(ilet.dataset.id, ilet.dataset.yonlendiren);
+    const iletme = e.target.closest(".iletme");
+    if (iletme) return oneriyiReddet(iletme.dataset.id);
+    const b = e.target.closest(".satir-dugme");
+    if (b) sec(b.dataset.id, false);
+  });
+
+  function oturumAc(id) {
+    const u = harita.get(id);
+    if (!u) return;
+    const k = AKIS.secilenKaydi(u, AKIS.mesafe(alici, u));
+    const y = yanit(id);
+    k.yonlendiren = y && y.yonlendiren ? y.yonlendiren : null;
+    const onceki = AKIS.secilen();
+    /* Başka bir üretici seçildiyse önceki oturumun kararları bu oturuma ait değildir */
+    if (onceki && onceki.id !== id) {
+      ["oturum", "uzlasma", "gorulen"].forEach(a => AKIS.sil(a));
+      try { localStorage.removeItem(ORTAK.depoAnahtari); } catch (e) {}
+    }
+    /* Üreticinin kör kararları da yalnız kendi oturumuna aittir */
+    const uk = AKIS.ureticiKaydi();
+    if (uk && uk.uretici !== id) AKIS.ureticiKaydiSil();
+    AKIS.yaz("secilen", k);
+    location.href = "oturum.html";
+  }
+
+  /* ---------- Yönlendirmeyi onayla ya da iletme ---------- */
+  function talebiIlet(id, yonlendiren) {
+    if (!AKIS.talebiIlet(id, yonlendiren)) return;
+    gonderim = AKIS.gonderim();
+    ciz();
+    const u = harita.get(id);
+    el("canli").textContent = "Talep " + (u ? u.ad : id) + " üreticisine iletildi. Yanıt bekleniyor.";
+    const b = el("liste").querySelector('.satir-dugme[data-id="' + id + '"]');
+    if (b) b.focus();
+    saatKur();
+  }
+  function oneriyiReddet(id) {
+    if (!AKIS.oneriyiReddet(id)) return;
+    gonderim = AKIS.gonderim();
+    ciz();
+    const u = harita.get(id);
+    el("canli").textContent = "Öneri iletilmedi; talep " + (u ? u.ad : id) + " üreticisine gitmedi.";
+    const b = el("liste").querySelector('.talebi-ilet[data-id="' + id + '"]');
+    if (b) b.focus();
+  }
+
+  /* ---------- Gönder ---------- */
+  el("gonder").addEventListener("click", () => {
+    const g = gorunenler();
+    if (!g.liste.length) return;
+    const s = AKIS.senaryo(g.liste, veri, talep);
+    /* Kendiliğinden yönlendirme olayları yazılmaz: yönlendirme alıcının onayıyla iletilir */
+    gonderim = { maxKm, alicilar: g.liste.map(x => x.u.id), olaylar: s.olaylar.filter(o => !o.yonlendiren), iletilen: [], reddedilen: [], baslangic: Date.now() };
+    AKIS.yaz("gonderim", gonderim);
+    gonderim = AKIS.gonderim();
+    mesafeDugmeleri();
+    ciz();
+    el("canli").textContent = "Talep " + g.liste.length + " üreticiye gönderildi.";
+    el("sirada").setAttribute("tabindex", "-1");
+    el("sirada").focus({ preventScroll: true });
+    saatKur();
+  });
+
+  el("geriAl").addEventListener("click", () => {
+    AKIS.sil("gonderim");
+    gonderim = null;
+    if (saat) clearInterval(saat);
+    mesafeDugmeleri();
+    ciz();
+    el("canli").textContent = "Gönderim geri alındı; yanıtlar silindi.";
+    el("gonder").focus();
+  });
+
+  /* Senaryo yanıtları zamanla gelir; sayfa yenilense de başlangıç zamanından sürer.
+   * Saat, bekleyen senaryo yanıtı kalmayınca durur; yeni bir iletim onu yeniden kurar. */
+  function saatKur() {
+    if (saat) clearInterval(saat);
+    saat = setInterval(() => {
+      if (!gonderim) { clearInterval(saat); return; }
+      const once = JSON.stringify(imzalar());
+      durumHesapla();
+      if (JSON.stringify(imzalar()) !== once) ciz();
+      if (durum.sonrakiMs == null) clearInterval(saat);
+    }, 200);
+  }
+
+  /* Üretici görünümü başka sekmede yanıt verirse ya da alıcı başka sekmede
+   * gönderimi değiştirirse liste, şema ve özet yenilenir */
+  window.addEventListener("storage", e => {
+    if (!veri.length) return;
+    if (e.key !== null && e.key !== AKIS.ureticiAnahtar.yanitlar && e.key !== AKIS.onek + "gonderim" && e.key !== AKIS.onek + "secilen") return;
+    gonderim = AKIS.gonderim();
+    if (gonderim) maxKm = gonderim.maxKm;
+    mesafeDugmeleri();
+    ciz();
+    if (gonderim) saatKur(); else if (saat) clearInterval(saat);
+  });
+
+  /* Pencere boyu değişince şema etiketleri yeniden ölçeklenir */
+  let boyZaman = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(boyZaman);
+    boyZaman = setTimeout(() => { if (veri.length) semaCiz(gorunenler()); }, 150);
+  });
+
+  AKIS.ureticileriYukle().then(d => {
+    veri = d.ureticiler;
+    harita = new Map(veri.map(u => [u.id, u]));
+    if (d.not) el("kurguNotu").textContent = d.not + " Gösterilen her bilgi üreticinin kendi beyanıdır; doğrulanmadı. Üretici görünümünde verilen yanıtlar o üretici için geçerlidir; diğerleri önceden yazılmış bir senaryodur. Gerçek bir üreticiye bir şey gönderilmez.";
+    if (gonderim && gonderim.alicilar.some(id => !harita.has(id))) { AKIS.sil("gonderim"); gonderim = null; }
+    el("yukleniyor").hidden = true;
+    el("duzen").hidden = false;
+    mesafeDugmeleri();
+    ciz();
+    if (gonderim) saatKur();
+  }).catch(() => {
+    el("yukleniyor").textContent = "Üretici verisi (../veri/ureticiler.json) yüklenemedi. Sayfaları bir statik sunucudan açın, örneğin uygulama klasöründe: python3 -m http.server";
+  });
+})();
+</script>
+</body>
+</html>

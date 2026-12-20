@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1c1d1f">
+<title>Kalite anlaşması</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="uygulama-govde">
+<main class="giris">
+  <div class="giris-metin">
+    <h1>İşi vermeden önce numuneye birlikte bakın.</h1>
+    <p class="giris-aciklama">Bildiğiniz üreticiler doluysa talebinizi işi yapabilecek başkalarına gönderin. Teklif verenle aynı sınır numunelerine ayrı ayrı karar verirsiniz; ayrıştığınız yerde uzlaşırsınız, vardığınız set siparişin kalite protokolü olur.</p>
+
+    <div class="surdur" id="surdurAlani" hidden>
+      <a class="birincil" id="surdur" href="#">Kaldığın yerden sürdür</a>
+      <p id="surdurMetin"></p>
+    </div>
+
+    <nav class="giris-yollar" aria-label="Nereden başlıyorsunuz">
+      <a class="giris-yol" href="talep.html?gonderen=alici">
+        <b>Parça ürettireceğim</b>
+        <span>Talep açın, yanıtları yan yana görün, teklif verenle kalite oturumu açın.</span>
+      </a>
+      <a class="giris-yol" href="uretici.html">
+        <b>Üreticiyim, gelen taleplere bakacağım</b>
+        <span>Teklif verin, yerim yok deyin ya da işi yapabilecek tanıdığınızı önerin.</span>
+      </a>
+    </nav>
+
+    <div class="giris-alt">
+      <a class="bag" href="gri-bolge.html?sahne">Sahne kipi</a>
+      <button type="button" class="bag" id="bastan">Baştan başla</button>
+      <span class="onay-sorusu" id="onaySorusu" hidden>
+        Bu tarayıcıdaki talep, yanıtlar, iki tarafın kararları ve kayıtlar silinecek; üretici görünümündekiler dahil.
+        <button type="button" class="ikincil" id="bastanEvet">Sil ve baştan başla</button>
+        <button type="button" class="bag" id="bastanHayir">Vazgeç</button>
+      </span>
+      <span class="not" id="giriNot" role="status">Örnek veriyle çalışır; her şey bu tarayıcıda saklanır.</span>
+    </div>
+  </div>
+
+  <figure class="giris-gorsel" id="girisGorsel">
+    <figcaption><b id="girisKod"></b><span>geçer mi, geçmez mi?</span></figcaption>
+  </figure>
+</main>
+
+<script src="veri.js"></script>
+<script>
+(function () {
+  "use strict";
+  const el = id => document.getElementById(id);
+
+  /* Gri bölgede kalmaya en yatkın numune: iki turun ikisinde de açık kalan */
+  const ikinci = ORTAK.tur(2, false);
+  const kod = ikinci.gri && ikinci.gri.adet ? ikinci.gri.kodlar[0] : "N-06";
+  const n = ORTAK.numune(kod);
+  el("girisGorsel").insertAdjacentHTML("afterbegin", ORTAK.gorselHTML(n, { kor: true }));
+  el("girisKod").textContent = n.kod;
+
+  /* Kayıt varsa: sıradaki adım ve ne yapılacağı. Talebi bir üretici açtıysa söylenir. */
+  function surdurGoster() {
+    const s = AKIS.siradaki();
+    el("surdurAlani").hidden = !s;
+    if (!s) return;
+    el("surdur").href = s.yol;
+    const sahip = AKIS.talepSahibi();
+    el("surdurMetin").textContent = "Sırada: " + s.ad + ". " + s.metin +
+      (sahip.rol === "uretici" ? " Talebi " + sahip.ad + " açtı (yetiştiremediği iş)." : "");
+  }
+  surdurGoster();
+
+  el("bastan").addEventListener("click", () => {
+    el("bastan").hidden = true;
+    el("onaySorusu").hidden = false;
+    el("bastanEvet").focus();
+  });
+  el("bastanHayir").addEventListener("click", () => {
+    el("onaySorusu").hidden = true;
+    el("bastan").hidden = false;
+    el("bastan").focus();
+  });
+  el("bastanEvet").addEventListener("click", () => {
+    const n = AKIS.hepsiniSil();
+    el("onaySorusu").hidden = true;
+    el("bastan").hidden = false;
+    el("giriNot").textContent = n ? "Silindi. Akış örnek talepten yeniden başlar." : "Silinecek kayıt yoktu.";
+    surdurGoster();
+    el("bastan").focus();
+  });
+})();
+</script>
+</body>
+</html>

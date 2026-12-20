@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalite protokolü</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="protokol-govde">
+
+<!-- ======================= SAYFA 1 ======================= -->
+<article class="sayfa" aria-label="Sayfa 1">
+  <header class="belge-ust">
+    <div>
+      <h1>Kalite protokolü</h1>
+      <p class="belge-alt" id="urunSatiri"></p>
+    </div>
+    <p class="belge-kimlik"><span>Belge no</span><b class="belgeNo"></b><span>Revizyon</span><b class="revNo"></b></p>
+  </header>
+
+  <section class="bolum">
+    <h2><span class="no">1</span>Referans görseller</h2>
+    <p>Muayenede parça, aynı bölgedeki referansla karşılaştırılır.</p>
+    <div class="referanslar" id="referanslar"></div>
+  </section>
+
+  <div class="antet" data-sayfa="1"></div>
+  <p class="ornek-not">Bu belge örnek veriyle üretilmiştir.</p>
+</article>
+
+<!-- ======================= SAYFA 2 ======================= -->
+<article class="sayfa" aria-label="Sayfa 2">
+  <header class="belge-ust kisa">
+    <div>
+      <h1>Kalite protokolü</h1>
+    </div>
+    <p class="belge-kimlik"><span>Belge no</span><b class="belgeNo"></b></p>
+  </header>
+
+  <section class="bolum">
+    <h2><span class="no">2</span>Kabul koşulları</h2>
+    <ol class="kosul-listesi" id="kosullar"></ol>
+  </section>
+
+  <section class="bolum">
+    <h2><span class="no">3</span>Açık kalan uyuşmazlıklar</h2>
+    <div id="uyusmazliklar"></div>
+  </section>
+
+  <section class="bolum">
+    <h2><span class="no">4</span>Değerlendirme koşulları</h2>
+    <dl class="olcum" id="olcum"></dl>
+  </section>
+
+  <section class="bolum">
+    <h2><span class="no">5</span>Revizyonlar</h2>
+    <table class="tablo">
+      <thead><tr><th class="dar">Rev.</th><th class="orta">Tarih</th><th>Açıklama</th><th class="orta">Hazırlayan</th></tr></thead>
+      <tbody id="revizyonlar"></tbody>
+    </table>
+  </section>
+
+  <section class="bolum onay">
+    <div><span>Alıcı adına, ad soyad ve imza</span></div>
+    <div><span>Üretici adına, ad soyad ve imza</span></div>
+  </section>
+
+  <div class="antet" data-sayfa="2"></div>
+  <p class="ornek-not">Bu belge örnek veriyle üretilmiştir.</p>
+</article>
+
+<script src="veri.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const P = VERI.protokol;
+  const U = VERI.urun;
+  const SAYFA_SAYISI = document.querySelectorAll(".sayfa").length;
+  const el = id => document.getElementById(id);
+  const kac = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  el("urunSatiri").textContent = U.tanim + ", " + U.cap + ". Görsel kabul sınırları.";
+  document.querySelectorAll(".belgeNo").forEach(b => { b.textContent = P.belgeNo; });
+  document.querySelectorAll(".revNo").forEach(b => { b.textContent = P.revizyon; });
+
+  /* Antet: teknik resim geleneğinde, her sayfanın altında */
+  document.querySelectorAll(".antet").forEach(a => {
+    const hucre = (ad, deger, sinif) =>
+      '<div' + (sinif ? ' class="' + sinif + '"' : "") + '><dl><dt>' + ad + '</dt><dd>' + kac(deger) + '</dd></dl></div>';
+    a.innerHTML =
+      hucre("Ürün", U.ad + ", " + U.cap) +
+      hucre("Malzeme", U.malzeme) +
+      hucre("Belge no", P.belgeNo) +
+      hucre("Revizyon", P.revizyon) +
+      hucre("Sayfa", a.dataset.sayfa + " / " + SAYFA_SAYISI) +
+      hucre("Alıcı", P.alici) +
+      hucre("Üretici", P.uretici) +
+      hucre("Tarih", P.tarih) +
+      hucre("Yüzey", U.yuzey, "genis");
+  });
+
+  /* Uzlaşma turu hesabı: referanslar ve açık uyuşmazlıklar buradan çıkar */
+  const t = ORTAK.tur(2, false);
+  const sayimMetni = s => "alıcı " + s.gecer + "/" + s.n + " geçer";
+
+  function referans(n, no, grup) {
+    const i = t.sira.indexOf(n);
+    const s = t.sayimlar[i];
+    const uretici = ORTAK.kararAdi[t.ureticiDizi[i]] || "karar yok";
+    return '<figure class="ref">' +
+      '<div class="ref-gorsel">' + ORTAK.gorselHTML(n) + '</div>' +
+      '<figcaption>' +
+        '<div class="ref-no">R' + no + '<span>' + n.kod + '</span></div>' +
+        '<dl>' +
+          '<dt>Kusur</dt><dd>' + ORTAK.turAdi[n.tur] + ', ' + n.olcu + '</dd>' +
+          '<dt>Bölge</dt><dd>' + n.bolge + ', ' + ORTAK.bolgeAdi[n.bolge] + '</dd>' +
+          '<dt>Uzlaşma</dt><dd>üretici ' + uretici + ', ' + sayimMetni(s) + '</dd>' +
+        '</dl>' +
+        '<div class="kosul">' + (grup === "gecer"
+          ? "Koşul: bu ve daha hafif kusur geçer."
+          : "Koşul: bu ve daha ağır kusur geçmez.") + '</div>' +
+      '</figcaption></figure>';
+  }
+
+  const u = t.ureticiSinir, a = t.aliciSinir;
+  if (u.tutarli && a.tutarli) {
+    const gecerSon = Math.min(u.sinir, a.sinir);   /* ilk gecerSon numuneye iki taraf da geçer diyor */
+    const gecmezBas = Math.max(u.sinir, a.sinir);  /* bu sıradan sonrasına iki taraf da geçmez diyor */
+    const gecer = t.sira.slice(Math.max(0, gecerSon - 2), gecerSon);
+    const gecmez = t.sira.slice(gecmezBas, gecmezBas + 2);
+    let no = 0;
+    const grupHTML = (tur, baslik, aciklama, liste) =>
+      '<div class="ref-grup">' +
+        '<div><h3><span class="isaret ' + tur + '" aria-hidden="true"></span>' + baslik + '</h3>' +
+        '<p class="ref-aciklama">' + aciklama + '</p></div>' +
+        liste.map(n => referans(n, ++no, tur)).join("") +
+      '</div>';
+    el("referanslar").innerHTML =
+      grupHTML("gecer", "GEÇER sınırı", "İki tarafın da geçer dediği en ağır numuneler.", gecer) +
+      grupHTML("gecmez", "GEÇMEZ sınırı", "İki tarafın da geçmez dediği en hafif numuneler.", gecmez);
+  } else {
+    el("referanslar").innerHTML = '<p class="bos-not">Bu turun kararlarından iki taraf için de tek bir sınır çıkmadığından referans görsel seçilmedi.</p>';
+  }
+
+  /* Koşullar */
+  el("kosullar").innerHTML = P.kosullar.map(k => "<li>" + kac(k) + "</li>").join("");
+
+  /* Açık kalan uyuşmazlıklar: gri bölgede kalan numuneler */
+  if (t.gri && t.gri.adet > 0) {
+    el("uyusmazliklar").innerHTML = t.gri.kodlar.map(kod => {
+      const n = ORTAK.numune(kod);
+      const i = t.sira.indexOf(n);
+      const s = t.sayimlar[i];
+      const ur = t.ureticiDizi[i];
+      return '<div class="uyusmazlik">' +
+        '<div class="ref-gorsel">' + ORTAK.gorselHTML(n) + '</div>' +
+        '<div>' +
+          '<h3>' + n.kod + ', ' + ORTAK.turAdi[n.tur] + ' ' + n.olcu + '</h3>' +
+          '<p>' + kac(n.aciklama) + '. ' + n.bolge + ' bölgesi, ' + ORTAK.bolgeAdi[n.bolge] + '.</p>' +
+          '<div class="taraflar">' +
+            '<div>Üretici<b>' + (ur ? '<span class="isaret ' + ur + '" aria-hidden="true"></span>' + ORTAK.kararAdi[ur] : "karar yok") + '</b></div>' +
+            '<div>Alıcı tarafı, ' + s.n + ' katılımcı<b>' + (s.sonuc === "gecer" || s.sonuc === "gecmez" ? 'çoğunluk ' + ORTAK.kararAdi[s.sonuc] : 'çoğunluk yok') + '</b>' +
+              '<span class="karar-sayim">' +
+                '<span><span class="isaret gecer" aria-hidden="true"></span>' + s.gecer + ' geçer</span>' +
+                '<span><span class="isaret kararsiz" aria-hidden="true"></span>' + s.kararsiz + ' kararsız</span>' +
+                '<span><span class="isaret gecmez" aria-hidden="true"></span>' + s.gecmez + ' geçmez</span>' +
+              '</span></div>' +
+          '</div>' +
+          '<p class="yapilacak">Bu kusurdan ek numunelerle üçüncü bir bakış yapılacak. O güne kadar bu tür parçalar ayrı kutuda bekletilir ve sevk edilmez.</p>' +
+        '</div></div>';
+    }).join("");
+  } else if (t.gri) {
+    el("uyusmazliklar").innerHTML = '<p class="bos-not">Açık uyuşmazlık yok: iki tarafın sınırı aynı yerde.</p>';
+  } else {
+    el("uyusmazliklar").innerHTML = '<p class="bos-not">Taraflardan birinin kararlarından tek bir sınır çıkmadığı için gri bölge hesaplanamadı. Bütün sınır numuneleri açık sayılır.</p>';
+  }
+
+  /* Değerlendirme koşulları */
+  el("olcum").innerHTML = P.degerlendirme.map(d =>
+    "<div><dt>" + kac(d.ad) + "</dt><dd>" + kac(d.deger) + "</dd></div>").join("");
+
+  /* Revizyonlar */
+  el("revizyonlar").innerHTML = P.revizyonlar.map(r =>
+    '<tr><td class="dar">' + kac(r.rev) + '</td><td class="orta">' + kac(r.tarih) + '</td><td>' +
+    kac(r.aciklama) + '</td><td class="orta">' + kac(r.hazirlayan) + '</td></tr>').join("");
+})();
+</script>
+</body>
+</html>

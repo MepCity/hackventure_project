@@ -1,0 +1,923 @@
+{
+  "not": "Kurgusal örnek veri. Gerçek firmaları temsil etmez.",
+  "ureticiler": [
+    {
+      "id": "U-01",
+      "ad": "Zarkan Plastik",
+      "il": "İstanbul",
+      "ilce": "Tuzla",
+      "osb": "Tuzla Kimya Sanayicileri OSB",
+      "enlem": 40.821,
+      "boylam": 29.304,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "PP",
+        "ABS",
+        "PA6"
+      ],
+      "calisan": 62,
+      "makine": "8 enjeksiyon makinesi, 80–450 ton",
+      "urunOrnekleri": [
+        "Kapak gövdesi",
+        "Sıvı haznesi",
+        "Klips seti"
+      ],
+      "belgeler": [
+        "ISO 9001",
+        "IATF 16949"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-02",
+      "ad": "Belmora Kalıp ve Plastik",
+      "il": "İstanbul",
+      "ilce": "Başakşehir",
+      "osb": "İkitelli OSB",
+      "enlem": 41.069,
+      "boylam": 28.798,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "ABS",
+        "PC",
+        "PMMA"
+      ],
+      "calisan": 48,
+      "makine": "6 enjeksiyon makinesi, 50–300 ton",
+      "urunOrnekleri": [
+        "Cihaz ön paneli",
+        "Düğme takımı"
+      ],
+      "belgeler": [
+        "ISO 9001"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-03",
+      "ad": "Orkenta Plastik",
+      "il": "İstanbul",
+      "ilce": "Esenyurt",
+      "osb": null,
+      "enlem": 41.039,
+      "boylam": 28.674,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "PP",
+        "HDPE"
+      ],
+      "calisan": 22,
+      "makine": "3 enjeksiyon makinesi, 90–250 ton",
+      "urunOrnekleri": [
+        "Kasa",
+        "Kapak",
+        "Tutamak"
+      ],
+      "belgeler": [],
+      "beyan": true,
+      "yonlendiren": "U-01"
+    },
+    {
+      "id": "U-04",
+      "ad": "Kuvera Plastik",
+      "il": "İstanbul",
+      "ilce": "Sultanbeyli",
+      "osb": "İMES OSB",
+      "enlem": 40.976,
+      "boylam": 29.268,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "PP",
+        "PE",
+        "TPE"
+      ],
+      "calisan": 35,
+      "makine": "5 enjeksiyon makinesi, 60–220 ton",
+      "urunOrnekleri": [
+        "Conta",
+        "Boru bağlantı parçası"
+      ],
+      "belgeler": [
+        "ISO 9001"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-05",
+      "ad": "Tavlis Plastik Ürünleri",
+      "il": "İstanbul",
+      "ilce": "Arnavutköy",
+      "osb": null,
+      "enlem": 41.19,
+      "boylam": 28.743,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "PP",
+        "PS"
+      ],
+      "calisan": 14,
+      "makine": "2 enjeksiyon makinesi, 120–200 ton",
+      "urunOrnekleri": [
+        "Tek kullanımlık kap",
+        "Kapak"
+      ],
+      "belgeler": [],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-06",
+      "ad": "Ormitek Plastik",
+      "il": "Kocaeli",
+      "ilce": "Gebze",
+      "osb": "Gebze Plastikçiler OSB",
+      "enlem": 40.817,
+      "boylam": 29.457,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "PA66",
+        "PBT",
+        "PC"
+      ],
+      "calisan": 96,
+      "makine": "12 enjeksiyon makinesi, 90–650 ton",
+      "urunOrnekleri": [
+        "Konnektör gövdesi",
+        "Soğutma fanı kanadı",
+        "Sensör kapağı"
+      ],
+      "belgeler": [
+        "ISO 9001",
+        "IATF 16949",
+        "ISO 14001"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-07",
+      "ad": "Velkan Plastik",
+      "il": "Kocaeli",
+      "ilce": "Dilovası",
+      "osb": "Dilovası OSB",
+      "enlem": 40.79,
+      "boylam": 29.54,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "PP",
+        "ABS"
+      ],
+      "calisan": 41,
+      "makine": "5 enjeksiyon makinesi, 100–400 ton",
+      "urunOrnekleri": [
+        "Akü kutusu",
+        "Kasa kapağı"
+      ],
+      "belgeler": [
+        "ISO 9001"
+      ],
+      "beyan": true,
+      "yonlendiren": "U-06"
+    },
+    {
+      "id": "U-08",
+      "ad": "Sarnova Plastik",
+      "il": "Kocaeli",
+      "ilce": "Körfez",
+      "osb": null,
+      "enlem": 40.774,
+      "boylam": 29.785,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "HDPE",
+        "PP",
+        "PVC"
+      ],
+      "calisan": 27,
+      "makine": "4 enjeksiyon makinesi, 150–500 ton",
+      "urunOrnekleri": [
+        "Kasa",
+        "Palet ayağı",
+        "Boru bağlantı elemanı"
+      ],
+      "belgeler": [],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-09",
+      "ad": "Dorvanta Plastik",
+      "il": "Bursa",
+      "ilce": "Nilüfer",
+      "osb": "Hasanağa OSB",
+      "enlem": 40.233,
+      "boylam": 28.896,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "PP",
+        "ABS",
+        "PC"
+      ],
+      "calisan": 73,
+      "makine": "9 enjeksiyon makinesi, 80–500 ton",
+      "urunOrnekleri": [
+        "Torpido parçası",
+        "Havalandırma ızgarası",
+        "Klips"
+      ],
+      "belgeler": [
+        "IATF 16949",
+        "ISO 9001"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-10",
+      "ad": "Mirkaş Plastik",
+      "il": "Bursa",
+      "ilce": "Osmangazi",
+      "osb": "Demirtaş OSB",
+      "enlem": 40.223,
+      "boylam": 29.094,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "ABS",
+        "PA6",
+        "PP",
+        "TPU"
+      ],
+      "calisan": 38,
+      "makine": "5 enjeksiyon makinesi, 60–300 ton",
+      "urunOrnekleri": [
+        "Kablo kanalı",
+        "Tutma kolu"
+      ],
+      "belgeler": [
+        "ISO 9001"
+      ],
+      "beyan": true,
+      "yonlendiren": "U-09"
+    },
+    {
+      "id": "U-11",
+      "ad": "Eltuvan Plastik",
+      "il": "Bursa",
+      "ilce": "Kestel",
+      "osb": null,
+      "enlem": 40.199,
+      "boylam": 29.215,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "PP",
+        "PE"
+      ],
+      "calisan": 18,
+      "makine": "3 enjeksiyon makinesi, 90–220 ton",
+      "urunOrnekleri": [
+        "Saksı",
+        "Kapak"
+      ],
+      "belgeler": [],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-12",
+      "ad": "Yalkor Plastik",
+      "il": "Konya",
+      "ilce": "Karatay",
+      "osb": "Konya OSB",
+      "enlem": 37.907,
+      "boylam": 32.61,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "PP",
+        "ABS",
+        "PA6"
+      ],
+      "calisan": 55,
+      "makine": "7 enjeksiyon makinesi, 80–350 ton",
+      "urunOrnekleri": [
+        "Tarım makinesi kapağı",
+        "Çamurluk",
+        "Pompa gövdesi"
+      ],
+      "belgeler": [
+        "ISO 9001"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-13",
+      "ad": "Bolvera Plastik",
+      "il": "Konya",
+      "ilce": "Selçuklu",
+      "osb": null,
+      "enlem": 37.947,
+      "boylam": 32.46,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "PP",
+        "HDPE"
+      ],
+      "calisan": 20,
+      "makine": "3 enjeksiyon makinesi, 100–280 ton",
+      "urunOrnekleri": [
+        "Kasa",
+        "Kapak"
+      ],
+      "belgeler": [],
+      "beyan": true,
+      "yonlendiren": "U-12"
+    },
+    {
+      "id": "U-14",
+      "ad": "Tarvenka Plastik",
+      "il": "İzmir",
+      "ilce": "Kemalpaşa",
+      "osb": "Kemalpaşa OSB",
+      "enlem": 38.435,
+      "boylam": 27.43,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "ABS",
+        "PP",
+        "PC"
+      ],
+      "calisan": 84,
+      "makine": "10 enjeksiyon makinesi, 90–550 ton",
+      "urunOrnekleri": [
+        "Beyaz eşya düğmesi",
+        "Tambur kanadı",
+        "Panel çerçevesi"
+      ],
+      "belgeler": [
+        "ISO 9001",
+        "ISO 14001"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-15",
+      "ad": "Ketrova Plastik",
+      "il": "İzmir",
+      "ilce": "Çiğli",
+      "osb": "Atatürk OSB",
+      "enlem": 38.498,
+      "boylam": 27.042,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "PP",
+        "PS",
+        "PET"
+      ],
+      "calisan": 31,
+      "makine": "4 enjeksiyon makinesi, 80–260 ton",
+      "urunOrnekleri": [
+        "Gıda kabı",
+        "Kapak"
+      ],
+      "belgeler": [
+        "ISO 22000"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-16",
+      "ad": "Nalvira Plastik",
+      "il": "Ankara",
+      "ilce": "Sincan",
+      "osb": "Ankara OSB",
+      "enlem": 39.972,
+      "boylam": 32.575,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "PP",
+        "ABS",
+        "PA6"
+      ],
+      "calisan": 44,
+      "makine": "6 enjeksiyon makinesi, 60–320 ton",
+      "urunOrnekleri": [
+        "Cihaz gövdesi",
+        "Klips"
+      ],
+      "belgeler": [
+        "ISO 9001"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-17",
+      "ad": "Seldoran Plastik",
+      "il": "Gaziantep",
+      "ilce": "Şehitkamil",
+      "osb": "Gaziantep OSB",
+      "enlem": 37.119,
+      "boylam": 37.335,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "PP",
+        "PE"
+      ],
+      "calisan": 67,
+      "makine": "8 enjeksiyon makinesi, 100–600 ton",
+      "urunOrnekleri": [
+        "Ambalaj kapağı",
+        "Sepet",
+        "Tutamak"
+      ],
+      "belgeler": [
+        "ISO 9001"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-18",
+      "ad": "Marvenat Plastik",
+      "il": "Kayseri",
+      "ilce": "Melikgazi",
+      "osb": "Mimarsinan OSB",
+      "enlem": 38.765,
+      "boylam": 35.455,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "PP",
+        "ABS",
+        "PA6"
+      ],
+      "calisan": 29,
+      "makine": "4 enjeksiyon makinesi, 90–300 ton",
+      "urunOrnekleri": [
+        "Mobilya ayağı",
+        "Bağlantı parçası"
+      ],
+      "belgeler": [
+        "ISO 9001"
+      ],
+      "beyan": true,
+      "yonlendiren": "U-06"
+    },
+    {
+      "id": "U-19",
+      "ad": "Türvelan Plastik",
+      "il": "Manisa",
+      "ilce": "Yunusemre",
+      "osb": "Manisa OSB",
+      "enlem": 38.628,
+      "boylam": 27.412,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "PP",
+        "ABS",
+        "PC"
+      ],
+      "calisan": 58,
+      "makine": "7 enjeksiyon makinesi, 80–420 ton",
+      "urunOrnekleri": [
+        "TV arka kapağı",
+        "Fan çerçevesi",
+        "Klips seti"
+      ],
+      "belgeler": [
+        "ISO 9001",
+        "IATF 16949"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-20",
+      "ad": "Kaldoran Plastik",
+      "il": "Tekirdağ",
+      "ilce": "Çerkezköy",
+      "osb": "Çerkezköy OSB",
+      "enlem": 41.289,
+      "boylam": 28.005,
+      "yontem": "plastik enjeksiyon",
+      "malzemeler": [
+        "PP",
+        "HDPE",
+        "ABS"
+      ],
+      "calisan": 36,
+      "makine": "5 enjeksiyon makinesi, 100–400 ton",
+      "urunOrnekleri": [
+        "Kasa",
+        "Tabure",
+        "Kapak"
+      ],
+      "belgeler": [],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-21",
+      "ad": "Brevanta Metal",
+      "il": "İstanbul",
+      "ilce": "Ümraniye",
+      "osb": null,
+      "enlem": 41.02,
+      "boylam": 29.125,
+      "yontem": "metal pres",
+      "malzemeler": [
+        "DKP sac",
+        "Galvaniz sac"
+      ],
+      "calisan": 40,
+      "makine": "10 eksantrik pres, 40–250 ton",
+      "urunOrnekleri": [
+        "Montaj braketi",
+        "Menteşe"
+      ],
+      "belgeler": [
+        "ISO 9001"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-22",
+      "ad": "Garzol Metal Pres",
+      "il": "Kocaeli",
+      "ilce": "Gebze",
+      "osb": "Gebze OSB",
+      "enlem": 40.806,
+      "boylam": 29.435,
+      "yontem": "metal pres",
+      "malzemeler": [
+        "DKP sac",
+        "HSLA çelik"
+      ],
+      "calisan": 88,
+      "makine": "14 pres, 60–630 ton",
+      "urunOrnekleri": [
+        "Şasi braketi",
+        "Taşıyıcı plaka",
+        "Destek sacı"
+      ],
+      "belgeler": [
+        "IATF 16949",
+        "ISO 9001"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-23",
+      "ad": "Pelkan Metal",
+      "il": "Bursa",
+      "ilce": "Nilüfer",
+      "osb": "Bursa OSB",
+      "enlem": 40.227,
+      "boylam": 28.94,
+      "yontem": "metal pres",
+      "malzemeler": [
+        "DKP sac",
+        "Paslanmaz sac"
+      ],
+      "calisan": 64,
+      "makine": "11 pres, 80–400 ton",
+      "urunOrnekleri": [
+        "Egzoz askısı",
+        "Kapak sacı"
+      ],
+      "belgeler": [
+        "IATF 16949"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-24",
+      "ad": "Ostrema Metal",
+      "il": "Ankara",
+      "ilce": "Yenimahalle",
+      "osb": "OSTİM OSB",
+      "enlem": 39.969,
+      "boylam": 32.734,
+      "yontem": "metal pres",
+      "malzemeler": [
+        "DKP sac",
+        "Alüminyum sac"
+      ],
+      "calisan": 26,
+      "makine": "6 eksantrik pres, 25–160 ton",
+      "urunOrnekleri": [
+        "Elektrik panosu kapağı",
+        "Montaj plakası"
+      ],
+      "belgeler": [],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-25",
+      "ad": "Tikarva Metal",
+      "il": "Konya",
+      "ilce": "Karatay",
+      "osb": null,
+      "enlem": 37.88,
+      "boylam": 32.58,
+      "yontem": "metal pres",
+      "malzemeler": [
+        "DKP sac",
+        "Galvaniz sac"
+      ],
+      "calisan": 33,
+      "makine": "7 pres, 60–300 ton",
+      "urunOrnekleri": [
+        "Tarım makinesi parçası",
+        "Bağlantı plakası"
+      ],
+      "belgeler": [
+        "ISO 9001"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-26",
+      "ad": "Ravenik Pres",
+      "il": "Gaziantep",
+      "ilce": "Şahinbey",
+      "osb": null,
+      "enlem": 37.06,
+      "boylam": 37.4,
+      "yontem": "metal pres",
+      "malzemeler": [
+        "DKP sac",
+        "Galvaniz sac"
+      ],
+      "calisan": 19,
+      "makine": "4 pres, 40–160 ton",
+      "urunOrnekleri": [
+        "Raf braketi",
+        "Kelepçe"
+      ],
+      "belgeler": [],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-27",
+      "ad": "Hevran Hassas İşleme",
+      "il": "İstanbul",
+      "ilce": "Pendik",
+      "osb": null,
+      "enlem": 40.883,
+      "boylam": 29.235,
+      "yontem": "CNC işleme",
+      "malzemeler": [
+        "Çelik",
+        "Paslanmaz",
+        "Alüminyum"
+      ],
+      "calisan": 12,
+      "makine": "5 CNC torna ve freze tezgâhı",
+      "urunOrnekleri": [
+        "Mil",
+        "Burç",
+        "Bağlantı flanşı"
+      ],
+      "belgeler": [
+        "ISO 9001"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-28",
+      "ad": "Mordal CNC",
+      "il": "Kocaeli",
+      "ilce": "Gebze",
+      "osb": "Gebze OSB",
+      "enlem": 40.8,
+      "boylam": 29.425,
+      "yontem": "CNC işleme",
+      "malzemeler": [
+        "Alüminyum 6061",
+        "Çelik",
+        "Pirinç"
+      ],
+      "calisan": 25,
+      "makine": "9 CNC işleme merkezi",
+      "urunOrnekleri": [
+        "Sensör gövdesi",
+        "Manifold",
+        "Prototip parça"
+      ],
+      "belgeler": [
+        "ISO 9001",
+        "AS9100"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-29",
+      "ad": "Zentora CNC",
+      "il": "Bursa",
+      "ilce": "Gemlik",
+      "osb": null,
+      "enlem": 40.435,
+      "boylam": 29.17,
+      "yontem": "CNC işleme",
+      "malzemeler": [
+        "Çelik",
+        "Dökme demir"
+      ],
+      "calisan": 17,
+      "makine": "6 CNC torna tezgâhı",
+      "urunOrnekleri": [
+        "Dişli",
+        "Rot başı"
+      ],
+      "belgeler": [],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-30",
+      "ad": "Kalvera İşleme",
+      "il": "Konya",
+      "ilce": "Selçuklu",
+      "osb": null,
+      "enlem": 37.935,
+      "boylam": 32.49,
+      "yontem": "CNC işleme",
+      "malzemeler": [
+        "Çelik",
+        "Alüminyum"
+      ],
+      "calisan": 9,
+      "makine": "3 CNC freze tezgâhı",
+      "urunOrnekleri": [
+        "Kalıp plakası",
+        "Aparat"
+      ],
+      "belgeler": [],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-31",
+      "ad": "Dermak Hassas",
+      "il": "İzmir",
+      "ilce": "Gaziemir",
+      "osb": null,
+      "enlem": 38.325,
+      "boylam": 27.138,
+      "yontem": "CNC işleme",
+      "malzemeler": [
+        "Paslanmaz",
+        "Alüminyum",
+        "Titanyum"
+      ],
+      "calisan": 30,
+      "makine": "8 CNC işleme merkezi",
+      "urunOrnekleri": [
+        "Hidrolik blok",
+        "Pompa gövdesi"
+      ],
+      "belgeler": [
+        "ISO 9001",
+        "ISO 13485"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-32",
+      "ad": "Alvenko Döküm",
+      "il": "Manisa",
+      "ilce": "Turgutlu",
+      "osb": "Turgutlu OSB",
+      "enlem": 38.505,
+      "boylam": 27.705,
+      "yontem": "alüminyum döküm",
+      "malzemeler": [
+        "A380",
+        "A356"
+      ],
+      "calisan": 52,
+      "makine": "4 basınçlı döküm makinesi, 400–1000 ton",
+      "urunOrnekleri": [
+        "Motor kapağı",
+        "Soğutucu gövde"
+      ],
+      "belgeler": [
+        "IATF 16949"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-33",
+      "ad": "Sorvantek Alüminyum",
+      "il": "Kayseri",
+      "ilce": "Kocasinan",
+      "osb": null,
+      "enlem": 38.735,
+      "boylam": 35.435,
+      "yontem": "alüminyum döküm",
+      "malzemeler": [
+        "A356",
+        "AlSi12"
+      ],
+      "calisan": 21,
+      "makine": "2 basınçlı döküm makinesi, 250–500 ton",
+      "urunOrnekleri": [
+        "Aydınlatma gövdesi",
+        "Kapak"
+      ],
+      "belgeler": [
+        "ISO 9001"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-34",
+      "ad": "Virkan Boya",
+      "il": "Tekirdağ",
+      "ilce": "Çorlu",
+      "osb": null,
+      "enlem": 41.165,
+      "boylam": 27.805,
+      "yontem": "toz boya",
+      "malzemeler": [
+        "Epoksi-polyester toz",
+        "Poliester toz"
+      ],
+      "calisan": 16,
+      "makine": "1 otomatik toz boya hattı, 2 fırın",
+      "urunOrnekleri": [
+        "Boyalı sac parça",
+        "Metal mobilya aksamı"
+      ],
+      "belgeler": [],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-35",
+      "ad": "Tervak Makine İşleme",
+      "il": "Kayseri",
+      "ilce": "Talas",
+      "osb": null,
+      "enlem": 38.695,
+      "boylam": 35.55,
+      "yontem": "CNC işleme",
+      "malzemeler": [
+        "Çelik",
+        "Alüminyum"
+      ],
+      "calisan": 14,
+      "makine": "4 CNC torna ve freze tezgâhı",
+      "urunOrnekleri": [
+        "Flanş",
+        "Yatak yuvası"
+      ],
+      "belgeler": [
+        "ISO 9001"
+      ],
+      "beyan": true,
+      "yonlendiren": null
+    },
+    {
+      "id": "U-36",
+      "ad": "Lomvera Boya",
+      "il": "Bursa",
+      "ilce": "Nilüfer",
+      "osb": null,
+      "enlem": 40.24,
+      "boylam": 28.91,
+      "yontem": "toz boya",
+      "malzemeler": [
+        "Poliester toz",
+        "Epoksi toz"
+      ],
+      "calisan": 24,
+      "makine": "2 otomatik toz boya hattı, 3 fırın",
+      "urunOrnekleri": [
+        "Boyalı sac kabin",
+        "Jant"
+      ],
+      "belgeler": [
+        "ISO 9001"
+      ],
+      "beyan": true,
+      "yonlendiren": "U-22"
+    }
+  ]
+}

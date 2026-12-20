@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#141517">
+<title>Kalite oturumu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="uygulama-govde">
+<div id="surec"></div>
+
+<main class="ekran">
+  <header class="ekran-baslik">
+    <h1>Kalite oturumu</h1>
+    <p>İş verilmeden önce iki taraf aynı numunelere birbirinin kararını görmeden karar verir: geçer, kararsız ya da geçmez.</p>
+  </header>
+
+  <section class="taraflar" aria-label="Taraflar">
+    <div class="taraf">
+      <p class="rol">Alıcı</p>
+      <p class="ad" id="aliciAd"></p>
+      <p class="ek" id="aliciEk"></p>
+    </div>
+    <div class="taraf">
+      <p class="rol">Üretici</p>
+      <p class="ad" id="ureticiAd">Yükleniyor</p>
+      <p class="ek" id="ureticiEk"></p>
+    </div>
+  </section>
+
+  <div class="oturum-uyari" id="hafizaUyari" hidden></div>
+
+  <section class="numune-seti" aria-labelledby="setBaslik">
+    <h2 id="setBaslik">Numune seti, 12 numune</h2>
+    <p class="aciklama" id="setAciklama"></p>
+    <ol class="set-izgara" id="set"></ol>
+  </section>
+
+  <section class="oturum-alt">
+    <div>
+      <h2>Değerlendirme koşulları</h2>
+      <dl class="kosul-listesi" id="kosullar"></dl>
+    </div>
+
+    <figure class="karekod-alani">
+      <div class="karekod-kutu" id="karekod"></div>
+      <figcaption>
+        Ekipten başkaları telefonla katılabilir: karekodu okutup altı numunelik jüri setine karar verirler.
+        <span class="adres" id="adres"></span>
+        <span id="yerelNot" hidden>Bu adres yalnız bu bilgisayarda açılır. Telefonla okutmak için sayfayı ağdaki adresiyle açın.</span>
+      </figcaption>
+    </figure>
+
+    <div class="baslat">
+      <h2>Sıra sizde</h2>
+      <p class="aciklama">Bu bilgisayarda alıcı olarak 12 numunenin hepsine karar verin. Üreticinin kararları bitince yan yana görünür.</p>
+      <button type="button" class="birincil" id="basla">Değerlendirmeye başla</button>
+      <p class="uretici-ilerleme" id="ureticiIlerleme" aria-live="polite"></p>
+    </div>
+  </section>
+</main>
+
+<script src="veri.js"></script>
+<script src="karekod.js"></script>
+<script>
+(function () {
+  "use strict";
+  const el = id => document.getElementById(id);
+  const kac = s => ORTAK.kacis(s);
+  el("surec").innerHTML = AKIS.surecHTML("oturum");
+
+  const talep = AKIS.talep();
+  el("aliciAd").textContent = AKIS.alici.ad;
+  /* Talebi bir üretici açtıysa ("yetiştiremediğim iş") bu işte alıcı odur */
+  if (AKIS.talepSahibi(talep).rol === "uretici") document.querySelector(".taraf .rol").textContent = "Alıcı, talebi açan üretici";
+  el("aliciEk").textContent = AKIS.yerAdi(talep.teslimYeri) + ". " + talep.urun + ", " + AKIS.sayi(talep.adet) + " adet.";
+
+  /* Değerlendirme koşulları: protokoldeki değerlerle aynı */
+  el("kosullar").innerHTML = VERI.protokol.degerlendirme.map(d =>
+    '<dt>' + kac(d.ad) + '</dt><dd>' + kac(d.deger) + (d.ek ? ', ' + kac(d.ek) : '') + '</dd>').join("") +
+    '<dt>Görünüş</dt><dd>Taraflar birbirinin kararını görmez</dd>' +
+    '<dt>Karar</dt><dd>Geçer, kararsız, geçmez</dd>';
+
+  /* Numune seti: kör; erişilebilir adda kusur bilgisi yok */
+  el("set").innerHTML = VERI.numuneler.map(n =>
+    '<li>' + ORTAK.gorselHTML(n, { kor: true }) + '<span class="kod">' + n.kod + '</span></li>').join("");
+
+  function ureticiyiGoster(s) {
+    if (!s) {
+      el("ureticiAd").textContent = "Seçilmedi";
+      el("ureticiEk").textContent = "Üreticiler adımında teklif veren bir üretici seçin.";
+      el("setAciklama").textContent = "Set, seçilen üreticinin en benzer geçmiş işinden gelir. Örnek veri; görseller yer tutucu.";
+      return;
+    }
+    el("ureticiAd").textContent = s.id + " " + s.ad;
+    const malzemeVar = s.malzemeler.some(m => m.toLocaleLowerCase("tr") === talep.malzeme.toLocaleLowerCase("tr"));
+    el("ureticiEk").textContent = s.il + ", " + s.ilce + "; teslim yerine " + s.km + " km. Beyan ettiği malzemeler: " +
+      s.malzemeler.join(", ") + "." + (s.yonlendiren ? " " + s.yonlendiren + " yönlendirdi." : "");
+    const is = s.urunOrnekleri[0] || "benzer bir parça";
+    el("setAciklama").textContent = "Bu 12 numune üreticinin bu işe en benzer geçmiş işinden geliyor: " + is + " (üretici beyanı). " +
+      (malzemeVar
+        ? "Aynı malzeme ve aynı yüzey: " + talep.malzeme + ", " + VERI.urun.yuzey.toLocaleLowerCase("tr") + ". "
+        : "Üretici " + talep.malzeme + " beyan etmemiş; set yüzeyi en yakın işinden. ") +
+      "Sınırdaki parçalar seçildi; hafif kusurdan ağıra. Örnek veri; görseller yer tutucu.";
+
+    /* Hafıza: bu üreticiyle önceki işin sonucu, yalnız iki tarafa görünür */
+    const k = AKIS.hafizaKayitlari(s.id);
+    if (k.length) {
+      const son = k[k.length - 1];
+      el("hafizaUyari").hidden = false;
+      el("hafizaUyari").innerHTML = '<p class="uyari-satiri"><b>Önceki iş.</b> ' + kac(AKIS.hafizaSatiri(son, "alici")) + '</p>';
+    }
+  }
+
+  const secilen = AKIS.secilen();
+  if (secilen) ureticiyiGoster(secilen);
+  else {
+    /* Kayıt yoksa örnek talebin senaryosundaki ilk teklif veren üretici */
+    AKIS.ureticileriYukle()
+      .then(d => {
+        const s = AKIS.varsayilanSecim(d.ureticiler, talep);
+        /* Varsayılan olduğu işaretlenir: süreç çizgisinde "Üreticiler" tamamlanmış sayılmaz */
+        if (s) { s.varsayilan = true; AKIS.yaz("secilen", s); }
+        ureticiyiGoster(s);
+        ilerlemeCiz();
+      })
+      .catch(() => ureticiyiGoster(null));
+  }
+
+  /* Karekod: jüri kipindeki değerlendirme ekranının bu sunucudaki tam adresi */
+  const adres = new URL("degerlendirme.html?juri", location.href).href;
+  el("karekod").innerHTML = KAREKOD.svg(adres, { duzey: "M", etiket: "Karekod: " + adres });
+  el("adres").textContent = adres;
+  el("yerelNot").hidden = !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+
+  /* Üretici tarafının ilerlemesi: yalnız sayı; kararların kendisi gösterilmez */
+  function ilerlemeCiz() {
+    const s = AKIS.secilen();
+    const k = AKIS.ureticiKaydi();
+    const p = el("ureticiIlerleme");
+    if (!s) { p.textContent = ""; return; }
+    if (k && k.uretici === s.id && k.tamam) p.textContent = "Üretici tarafı: " + s.id + " 12 numunenin hepsine karar verdi. Kararları, siz de bitirince sonuçlarda görünür.";
+    else if (k && k.uretici === s.id && k.adet) p.textContent = "Üretici tarafı: " + s.id + " üretici görünümünde değerlendiriyor, " + k.adet + " / 12.";
+    else p.textContent = "Üretici tarafı: üretici görünümünde henüz karar yok. Bitirilmezse sonuçlarda üretici satırı örnek veridir.";
+  }
+  ilerlemeCiz();
+  window.addEventListener("storage", e => {
+    if (e.key === null || e.key === AKIS.ureticiAnahtar.kararlar || e.key === AKIS.onek + "secilen") ilerlemeCiz();
+  });
+
+  el("basla").addEventListener("click", () => {
+    const s = AKIS.secilen();
+    AKIS.yaz("oturum", { tarih: AKIS.bugun(), uretici: s ? s.id : null });
+    location.href = "degerlendirme.html";
+  });
+})();
+</script>
+</body>
+</html>

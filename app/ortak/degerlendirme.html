@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1c1d1f">
+<title>Kör değerlendirme</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="telefon-govde">
+<main class="telefon">
+  <div id="surec"></div>
+
+  <section class="degerlendirme" id="degerlendirme" aria-labelledby="kod">
+    <header class="ust-serit">
+      <h1 class="kod" id="kod">N-00</h1>
+      <p class="sira" aria-live="polite"><span class="gizli-metin">Sıra </span><b id="sira">01</b> / <span id="toplam">06</span></p>
+    </header>
+
+    <div class="gorsel-alani" id="gorselAlani" role="button" tabindex="0" aria-pressed="false"
+         aria-label="Görseli yakınlaştır">
+      <div class="gorsel-ic" id="gorselIc"></div>
+    </div>
+
+    <div class="kunye">
+      <div id="sema"></div>
+      <p>
+        <span class="bolge-ad" id="bolgeAd">A bölgesi</span>
+        <span class="bolge-aciklama" id="bolgeAciklama">görünen ön yüz</span>
+      </p>
+    </div>
+    <p class="ipucu">Yakınlaştırmak için görsele dokunun.</p>
+
+    <p class="soru" id="soru">Alıcı olarak karar verin: bu numune geçer mi?</p>
+
+    <div class="kararlar" role="group" aria-labelledby="soru">
+      <button type="button" class="karar gecer" data-karar="gecer"><span class="isaret gecer" aria-hidden="true"></span>GEÇER</button>
+      <button type="button" class="karar kararsiz" data-karar="kararsiz"><span class="isaret kararsiz" aria-hidden="true"></span>KARARSIZ</button>
+      <button type="button" class="karar gecmez" data-karar="gecmez"><span class="isaret gecmez" aria-hidden="true"></span>GEÇMEZ</button>
+    </div>
+  </section>
+
+  <section class="bitis" id="bitis" hidden aria-live="polite">
+    <h1 tabindex="-1" id="bitisBaslik">Kararların kaydedildi.</h1>
+    <p id="bitisMetin">Sonuçlar sahne ekranında.</p>
+    <p class="kodlar" id="bitisKodlar"></p>
+    <a class="birincil" id="sonuclar" href="gri-bolge.html#2" hidden>Sonuçları gör</a>
+    <a class="bag" id="geriDon" href="uretici.html" hidden>Üretici ekranına dön</a>
+    <button type="button" class="bag" id="yeniden" hidden>Kararları silip yeniden değerlendir</button>
+  </section>
+
+</main>
+
+<script src="veri.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  /* Üç kip:
+   *  - ?juri        : karekodla açılan jüri kipi. Altı numunelik set; bitişte sonuç
+   *                   gösterilmez ("Sonuçlar sahne ekranında"). Süreç çizgisi yok.
+   *  - ?rol=uretici : üretici kipi. Üretici aynı 12 numuneye karar verir; kararlar
+   *                   ayrı saklanır (ortak.uretici.kararlar). Alıcının kararı burada
+   *                   hiç gösterilmez; sonuçlar iki taraf da bitirince açılır.
+   *  - akış         : parametresiz. Alıcı 12 numunenin hepsine karar verir; bitişte
+   *                   "Sonuçları gör" gri bölge ekranına (2. durum) götürür. */
+  const parametre = new URLSearchParams(location.search);
+  const uretici = parametre.get("rol") === "uretici";
+  const juri = !uretici && parametre.has("juri");
+  const kim = uretici ? (AKIS.ureticiKim() || AKIS.varsayilanUretici) : null;
+  const kodlar = juri ? VERI.juriSeti : AKIS.akisSeti();
+  const set = kodlar.map(kod => ORTAK.numune(kod)).filter(Boolean);
+  const iki = v => String(v).padStart(2, "0");
+  const azHareket = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const el = id => document.getElementById(id);
+  const gorselAlani = el("gorselAlani");
+  const gorselIc = el("gorselIc");
+  const dugmeler = Array.from(document.querySelectorAll(".karar"));
+
+  /* Kararların okunduğu ve yazıldığı yer: üretici kipinde üreticinin kaydı */
+  function oku() {
+    if (!uretici) return ORTAK.cihazKararlariOku();
+    const k = AKIS.ureticiKaydi();
+    return k && k.uretici === kim ? Object.assign({}, k.kararlar) : {};
+  }
+  function yaz(o) { return uretici ? AKIS.ureticiKaydiYaz(kim, o) : ORTAK.cihazKararlariYaz(o); }
+  function sil() {
+    if (uretici) AKIS.ureticiKaydiSil();
+    else try { localStorage.removeItem(ORTAK.depoAnahtari); } catch (e) {}
+  }
+  function cizgiCiz() {
+    if (uretici) el("surec").innerHTML = AKIS.ureticiCizgisi("degerlendirme", { dar: true, kim });
+    else if (!juri) el("surec").innerHTML = AKIS.surecHTML("degerlendirme", { dar: true });
+  }
+
+  if (uretici) {
+    document.title = "Kör değerlendirme, üretici " + kim;
+    el("soru").textContent = "Üretici olarak karar verin: bu numuneyi geçer diye sevk eder misiniz?";
+  }
+  cizgiCiz();
+
+  /* ?sifirla ile bu kipin kararları silinir (prova için); kip korunur */
+  if (parametre.has("sifirla")) {
+    sil();
+    history.replaceState(null, "", location.pathname + (uretici ? "?rol=uretici" : juri ? "?juri" : ""));
+  }
+
+  let kararlar = oku();
+  /* Yarıda kalmış bir değerlendirme, ilk karar verilmemiş numuneden sürer */
+  let sira = set.findIndex(n => !ORTAK.gecerliKarar(kararlar[n.kod]));
+  let mesgul = false;
+  let kilit = false;
+
+  el("toplam").textContent = iki(set.length);
+
+  function yakinlastir(acik, x, y) {
+    gorselAlani.setAttribute("aria-pressed", acik ? "true" : "false");
+    gorselAlani.setAttribute("aria-label", acik ? "Görseli uzaklaştır" : "Görseli yakınlaştır");
+    if (acik) gorselIc.style.transformOrigin = x + "% " + y + "%";
+  }
+
+  function goster() {
+    if (sira === -1 || sira >= set.length) return bitir();
+    const n = set[sira];
+    el("kod").textContent = n.kod;
+    el("sira").textContent = iki(sira + 1);
+    el("bolgeAd").textContent = n.bolge + " bölgesi";
+    el("bolgeAciklama").textContent = ORTAK.bolgeAdi[n.bolge];
+    el("sema").innerHTML = ORTAK.bolgeSemasi(n.bolge);
+    /* Kör değerlendirme: görselin erişilebilir adında kusur bilgisi yok */
+    gorselIc.innerHTML = ORTAK.gorselHTML(n, { kor: true });
+    yakinlastir(false);
+    dugmeler.forEach(d => { d.classList.remove("secildi"); d.disabled = false; });
+    mesgul = false;
+  }
+
+  function bitir(sessiz) {
+    el("degerlendirme").hidden = true;
+    el("bitis").hidden = false;
+    el("bitisKodlar").textContent = set.length + " numune: " + set.map(n => n.kod).join(", ");
+    if (uretici) {
+      /* Üretici: alıcı da bitirdiyse sonuçlar sahnede; bitirmediyse hiçbir sonuç yok */
+      cizgiCiz();
+      el("bitisBaslik").textContent = "Kararlarınız kaydedildi.";
+      const alici = AKIS.degerlendirmeBitti();
+      el("bitisMetin").textContent = alici
+        ? "Alıcı da bitirdi. İki tarafın kararları sahne ekranında yan yana."
+        : "Alıcı henüz bitirmedi. Sonuçlar iki taraf da bitirince açılır; o zamana kadar kimse öbürünün kararını görmez.";
+      el("sonuclar").hidden = !alici;
+      el("sonuclar").setAttribute("href", "gri-bolge.html?sahne#2");
+      el("geriDon").hidden = false;
+      el("yeniden").hidden = false;
+    } else if (!juri) {
+      /* Akışta: süreç çizgisi "Değerlendirme"yi tamamlanmış göstersin */
+      cizgiCiz();
+      /* Üretici görünümünde değerlendirme yarıdaysa bunu söyle; üretici satırı o zamana kadar örnek veri */
+      const ud = AKIS.ureticiKararDurumu();
+      el("bitisMetin").textContent = ud.durum === "gercek"
+        ? "Üretici de bitirdi. İki tarafın kararlarını yan yana görmek için sonuçları açın."
+        : ud.kayit && ud.kayit.adet
+          ? "Üretici henüz bitirmedi (" + ud.kayit.adet + " / 12). Bitirene kadar sonuçlarda üretici satırı örnek veridir."
+          : "Üreticinin kararlarıyla yan yana görmek için sonuçları açın.";
+      el("sonuclar").hidden = false;
+      el("yeniden").hidden = false;
+    }
+    if (!sessiz) el("bitisBaslik").focus();
+  }
+
+  /* Öbür taraf başka sekmede bitirirse bitiş ekranının metni ve "Sonuçları gör" yenilenir */
+  window.addEventListener("storage", e => {
+    if (!el("bitis").hidden && !juri && (e.key === null || e.key === ORTAK.depoAnahtari || e.key === AKIS.ureticiAnahtar.kararlar)) bitir(true);
+  });
+
+  el("yeniden").addEventListener("click", () => {
+    sil();
+    kararlar = {};
+    sira = 0;
+    el("bitis").hidden = true;
+    el("degerlendirme").hidden = false;
+    cizgiCiz();
+    goster();
+    gorselAlani.focus({ preventScroll: true });
+  });
+
+  function kararVer(karar) {
+    if (mesgul || kilit || sira < 0 || sira >= set.length) return;
+    mesgul = true;
+    /* Çift dokunuşun sıradaki numuneye karar yazmasını önler (hareket azaltılmışken de) */
+    kilit = true;
+    setTimeout(() => { kilit = false; }, 350);
+
+    const n = set[sira];
+    kararlar = oku();
+    kararlar[n.kod] = karar;
+    yaz(kararlar);
+
+    const secilen = dugmeler.find(d => d.dataset.karar === karar);
+    if (secilen) secilen.classList.add("secildi");
+    dugmeler.forEach(d => { d.disabled = true; });
+
+    setTimeout(() => {
+      sira = set.findIndex(m => !ORTAK.gecerliKarar(kararlar[m.kod]));
+      goster();
+      if (sira !== -1) gorselAlani.focus({ preventScroll: true });
+    }, azHareket ? 0 : 240);
+  }
+
+  gorselAlani.addEventListener("click", e => {
+    const acik = gorselAlani.getAttribute("aria-pressed") === "true";
+    if (acik) return yakinlastir(false);
+    const k = gorselAlani.getBoundingClientRect();
+    const x = Math.min(100, Math.max(0, ((e.clientX - k.left) / k.width) * 100));
+    const y = Math.min(100, Math.max(0, ((e.clientY - k.top) / k.height) * 100));
+    yakinlastir(true, Math.round(x), Math.round(y));
+  });
+
+  /* Klavyeyle: Enter ya da boşluk ortadan yakınlaştırır */
+  gorselAlani.addEventListener("keydown", e => {
+    if (e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    const acik = gorselAlani.getAttribute("aria-pressed") === "true";
+    yakinlastir(!acik, 50, 50);
+  });
+
+  dugmeler.forEach(d => d.addEventListener("click", () => kararVer(d.dataset.karar)));
+
+  /* Klavye: 1 geçer, 2 kararsız, 3 geçmez; Esc uzaklaştırır */
+  document.addEventListener("keydown", e => {
+    if (el("degerlendirme").hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+    const harita = { "1": "gecer", "2": "kararsiz", "3": "gecmez" };
+    if (harita[e.key]) kararVer(harita[e.key]);
+    if (e.key === "Escape") yakinlastir(false);
+  });
+
+  goster();
+})();
+</script>
+</body>
+</html>

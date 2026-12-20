@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#141517">
+<title>Talep</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="uygulama-govde">
+<div id="surec"></div>
+
+<main class="ekran talep">
+  <header class="ekran-baslik">
+    <h1 id="baslik">Talep</h1>
+    <p id="altBaslik">Bildiğiniz üreticiler dolu. Bu talep, işi yapabilecek ve henüz tanımadığınız üreticilere gidecek.</p>
+    <p class="talep-sahibi" id="sahip"></p>
+  </header>
+
+  <p class="degisim-uyari" id="degisimUyari" role="note" hidden></p>
+  <p class="durum-satiri" id="yukleniyor" hidden>Üretici verisi yükleniyor.</p>
+
+  <div class="talep-duzeni" id="duzen">
+    <form id="form" novalidate>
+      <ol class="talep-adimlari">
+        <li class="talep-adimi">
+          <h2><span class="adim-no" aria-hidden="true">1</span>Parça</h2>
+          <p class="adim-alt">Üretici neyi, hangi yöntem ve malzemeyle yapacağını görür.</p>
+          <div class="alanlar iki">
+            <label class="alan genis"><span>Ürün</span>
+              <input id="urun" name="urun" autocomplete="off" required aria-describedby="urunHata">
+              <small class="alan-hata" id="urunHata" hidden></small></label>
+            <label class="alan"><span>Yöntem</span>
+              <select id="yontem" name="yontem" aria-describedby="yontemNot"></select>
+              <small id="yontemNot" hidden></small></label>
+            <label class="alan"><span>Malzeme</span>
+              <input id="malzeme" name="malzeme" list="malzemeler" autocomplete="off" required aria-describedby="malzemeHata">
+              <datalist id="malzemeler"></datalist>
+              <small class="alan-hata" id="malzemeHata" hidden></small></label>
+          </div>
+
+          <div class="ek-alani" id="ekAlani">
+            <p class="ek-baslik" id="ekBaslik">Fotoğraf ya da çizim <span>isteğe bağlı</span></p>
+            <div class="ek-secim">
+              <label class="ikincil dosya-dugme"><input type="file" id="ek" accept="image/*,.pdf,.dwg,.dxf,.step,.stp" aria-describedby="ekNot"><span id="ekDugmeYazi">Dosya seç</span></label>
+              <button type="button" class="bag" id="ekKaldir" hidden>Eki kaldır</button>
+            </div>
+            <div class="ek-onizleme" id="ekOnizleme" hidden></div>
+            <small class="ek-not" id="ekNot">Dosya yalnız bu sayfada önizlenir. Hiçbir yere yüklenmez, üreticilere gitmez; talepte yalnız dosyanın adı görünür.</small>
+          </div>
+        </li>
+
+        <li class="talep-adimi">
+          <h2><span class="adim-no" aria-hidden="true">2</span>Adet ve tarih</h2>
+          <p class="adim-alt">Kapasitesi yetmeyen üretici "yerim yok" der.</p>
+          <div class="alanlar iki">
+            <label class="alan"><span>Adet</span>
+              <input id="adet" name="adet" inputmode="numeric" autocomplete="off" required aria-describedby="adetHata">
+              <small class="alan-hata" id="adetHata" hidden></small></label>
+            <label class="alan"><span>Teslim tarihi</span>
+              <input id="tarih" name="tarih" type="date" required aria-describedby="tarihHata">
+              <small class="alan-hata" id="tarihHata" hidden></small></label>
+          </div>
+        </li>
+
+        <li class="talep-adimi">
+          <h2><span class="adim-no" aria-hidden="true">3</span>Teslim yeri ve uzaklık</h2>
+          <p class="adim-alt">Üreticilere uzaklık teslim yerinden ölçülür.</p>
+          <div class="alanlar">
+            <label class="alan"><span>İl ve ilçe</span>
+              <select id="yer" name="yer" aria-describedby="yerNot"></select>
+              <small id="yerNot">Konum yaklaşık; ilçe merkezi.</small></label>
+            <fieldset class="alan mesafe-alani">
+              <legend>Teslim yerine en fazla</legend>
+              <div class="secim mesafe-secim" id="mesafe"></div>
+            </fieldset>
+          </div>
+        </li>
+      </ol>
+    </form>
+
+    <aside class="talep-ozet" aria-labelledby="ozetBaslik">
+      <h2 id="ozetBaslik">Talep özeti</h2>
+      <dl class="ozet-listesi" id="ozet"></dl>
+      <p class="canli-sayi" id="sayi" aria-live="polite"></p>
+      <button type="submit" form="form" class="birincil" id="ilerle">Üreticileri gör</button>
+      <p class="hata-satiri" id="hata" role="alert" hidden></p>
+      <p class="sirada">Sırada: kimlere gideceğini görüp talebi gönderirsiniz. Bu adımda kimseye bir şey gitmez.</p>
+      <p class="ornek-isaret" id="ornekIsaret">Alanlar örnek taleple dolu; değiştirebilirsiniz.</p>
+    </aside>
+  </div>
+</main>
+
+<script src="veri.js"></script>
+<script>
+(function () {
+  "use strict";
+  const el = id => document.getElementById(id);
+  const kac = s => ORTAK.kacis(s);
+  const kucuk = s => String(s || "").toLocaleLowerCase("tr").trim();
+  el("surec").innerHTML = AKIS.surecHTML("talep");
+
+  /* Kim açıyor: ?gonderen=U-09 üretici ("yetiştiremediğim iş"), ?gonderen=alici alıcı.
+   * Parametresiz: kayıtlı talebin sahibi. Kayıtlı talep başka birinindir ve
+   * gönderilmişse, yeni talebin onun yerine geçeceği söylenir. */
+  const param = new URLSearchParams(location.search).get("gonderen");
+  const kayitli = AKIS.talep();
+  const kayitVar = AKIS.talepKaydedildi();
+  const istenen = param && /^U-\d+$/.test(param) ? { rol: "uretici", id: param }
+    : param === "alici" ? { rol: "alici" } : kayitli.gonderen;
+  const ayniSahip = kayitVar && kayitli.gonderen.rol === istenen.rol && (istenen.rol === "alici" || kayitli.gonderen.id === istenen.id);
+  let gonderen = istenen.rol === "uretici" ? { rol: "uretici", id: istenen.id, ad: "" } : { rol: "alici" };
+  let uretici = null;   /* talebi açan üreticinin kaydı */
+
+  const yedekYontemler = ["plastik enjeksiyon", "metal pres", "CNC işleme", "alüminyum döküm", "toz boya"];
+  let konumlar = [AKIS.ornekTalep.teslimYeri];
+  let veri = [];
+  let maxKm = ayniSahip ? kayitli.maxKm : AKIS.varsayilanMesafe;
+  let ek = ayniSahip ? kayitli.ek : null;
+  let ekUrl = null;
+  /* Başlangıç değerleri: aynı sahibin talebi varsa o, yoksa örnek talep */
+  const bas = ayniSahip ? kayitli : JSON.parse(JSON.stringify(AKIS.ornekTalep));
+
+  /* ---------- Doldurma ---------- */
+  function yontemleriDoldur(liste, secili) {
+    const l = liste.slice();
+    if (l.indexOf(secili) < 0) l.unshift(secili);
+    el("yontem").innerHTML = l.map(y => '<option' + (y === secili ? ' selected' : '') + '>' + kac(y) + '</option>').join("");
+  }
+  function malzemeleriDoldur() {
+    const y = el("yontem").value;
+    const m = new Set();
+    veri.filter(u => u.yontem === y && u.id !== gonderen.id).forEach(u => (u.malzemeler || []).forEach(x => m.add(x)));
+    el("malzemeler").innerHTML = Array.from(m).sort((a, b) => a.localeCompare(b, "tr"))
+      .map(x => '<option value="' + kac(x) + '">').join("");
+  }
+  function yerleriDoldur(s) {
+    if (!konumlar.some(k => k.il === s.il && k.ilce === s.ilce)) konumlar.unshift(s);
+    el("yer").innerHTML = konumlar.map((k, i) =>
+      '<option value="' + i + '"' + (k.il === s.il && k.ilce === s.ilce ? ' selected' : '') + '>' +
+      kac(AKIS.yerAdi(k)) + '</option>').join("");
+  }
+  function mesafeCiz(sayilar) {
+    el("mesafe").innerHTML = AKIS.mesafeSecenekleri.map(k => {
+      const n = sayilar ? sayilar[k] : null;
+      const ad = k ? k + " km" : "sınırsız";
+      return '<label><input type="radio" name="mesafe" value="' + k + '"' + (k === maxKm ? " checked" : "") +
+        (n != null ? ' aria-label="' + ad + ', ' + n + ' üretici"' : '') + '>' + ad +
+        (n != null ? '<small aria-hidden="true">' + n + '</small>' : '') + '</label>';
+    }).join("");
+  }
+
+  el("urun").value = bas.urun;
+  el("malzeme").value = bas.malzeme;
+  el("adet").value = AKIS.sayi(bas.adet);
+  el("tarih").value = bas.teslimTarihi;
+  yontemleriDoldur(yedekYontemler, bas.yontem);
+  yerleriDoldur(bas.teslimYeri);
+  mesafeCiz(null);
+
+  /* ---------- Başlık: kim, hangi rolde ---------- */
+  function sahipCiz() {
+    const s = AKIS.talepSahibi({ gonderen });
+    if (s.rol === "uretici") {
+      el("baslik").textContent = "Yetiştiremediğim iş";
+      el("altBaslik").textContent = "Kapasitenize sığmayan işi, aynı yöntemle çalışan diğer üreticilere açın. Bu işte alıcı sizsiniz; kendi adınız listede çıkmaz.";
+      el("sahip").innerHTML = 'Talebi açan: <b>' + kac(s.ad) + '</b>, üretici. <a class="bag" href="uretici.html">Gelen taleplere dön</a>';
+      document.title = "Yetiştiremediğim iş, " + s.kisa;
+    } else {
+      el("sahip").innerHTML = 'Talebi açan: <b>' + kac(s.ad) + '</b>, alıcı.';
+    }
+    /* Kayıtlı talep başka birine aitse: yenisi onun yerine geçer */
+    if (kayitVar && !ayniSahip) {
+      const eski = AKIS.talepSahibi(kayitli);
+      const gitti = !!AKIS.gonderim();
+      el("degisimUyari").hidden = false;
+      el("degisimUyari").textContent = "Bu tarayıcıda " + eski.ad + " adına açılmış bir talep var" +
+        (gitti ? " ve üreticilere gönderildi" : "") + ". Aynı anda tek talep açık olabilir: bunu kaydederseniz öncekinin yerine geçer" +
+        (gitti ? "; gönderim ve gelen yanıtlar silinir." : ".");
+    }
+  }
+  sahipCiz();
+
+  /* ---------- Ek: yalnız yerel önizleme ---------- */
+  function ekCiz() {
+    const o = el("ekOnizleme");
+    el("ekKaldir").hidden = !ek;
+    el("ekDugmeYazi").textContent = ek ? "Başka dosya seç" : "Dosya seç";
+    if (!ek) { o.hidden = true; o.innerHTML = ""; return; }
+    o.hidden = false;
+    o.innerHTML = (ekUrl && ek.tur === "gorsel" ? '<img src="' + ekUrl + '" alt="Seçilen görselin önizlemesi: ' + kac(ek.ad) + '">' : '') +
+      '<p><b>' + kac(ek.ad) + '</b>' + (ek.boyut ? ', ' + AKIS.boyutYazi(ek.boyut) : '') +
+      (ekUrl ? (ek.tur === "gorsel" ? '' : '<span>Bu dosya türü önizlenmez; yalnız adı talepte görünür.</span>')
+        : '<span>Önizleme sayfa yenilenince kapanır. Görmek için dosyayı yeniden seçin.</span>') + '</p>';
+    ozetCiz();
+  }
+  el("ek").addEventListener("change", () => {
+    const f = el("ek").files && el("ek").files[0];
+    if (!f) return;
+    if (ekUrl) URL.revokeObjectURL(ekUrl);
+    ekUrl = URL.createObjectURL(f);
+    ek = { ad: f.name, tur: /^image\//.test(f.type) ? "gorsel" : "belge", boyut: f.size };
+    ekCiz();
+  });
+  el("ekKaldir").addEventListener("click", () => {
+    if (ekUrl) URL.revokeObjectURL(ekUrl);
+    ekUrl = null; ek = null; el("ek").value = "";
+    ekCiz(); ozetCiz();
+    el("ek").focus();
+  });
+
+  /* ---------- Alanların okunması ve doğrulama ---------- */
+  const adetOku = () => Number(el("adet").value.replace(/[.\s]/g, ""));
+  const secilenYer = () => konumlar[Number(el("yer").value)] || AKIS.ornekTalep.teslimYeri;
+  const bugunIso = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+  const kurallar = {
+    urun: () => el("urun").value.trim() ? "" : "Parçanın adını yazın; üretici ilk bunu görür.",
+    malzeme: () => el("malzeme").value.trim() ? "" : "Malzemeyi yazın, örneğin ABS.",
+    adet: () => { const n = adetOku(); return Number.isInteger(n) && n > 0 ? "" : "Adedi rakamla yazın, örneğin 20.000."; },
+    tarih: () => {
+      const t = el("tarih").value;
+      if (!AKIS.tarihGecerli(t)) return "Teslim tarihini seçin.";
+      return t <= bugunIso() ? "Bu tarih geçti ya da bugün; ileri bir tarih seçin." : "";
+    }
+  };
+  const dokunuldu = new Set();
+  function alanDenetle(ad, goster) {
+    const m = kurallar[ad]();
+    const g = el(ad + "Hata");
+    const yaz = goster || dokunuldu.has(ad);
+    el(ad).setAttribute("aria-invalid", m && yaz ? "true" : "false");
+    g.hidden = !(m && yaz);
+    g.textContent = m && yaz ? m : "";
+    return m;
+  }
+  Object.keys(kurallar).forEach(ad => {
+    el(ad).addEventListener("blur", () => { dokunuldu.add(ad); alanDenetle(ad); });
+    el(ad).addEventListener("input", () => { if (dokunuldu.has(ad)) alanDenetle(ad); });
+  });
+  /* Adet: 20.000 gibi noktalı yazılabilir */
+  el("adet").addEventListener("blur", () => {
+    const n = adetOku();
+    if (Number.isFinite(n) && n > 0) el("adet").value = AKIS.sayi(n);
+  });
+
+  /* ---------- Özet ve canlı sayı ---------- */
+  function ozetCiz() {
+    const adet = adetOku();
+    const satir = (dt, dd, bos) => '<div><dt>' + dt + '</dt><dd' + (bos ? ' class="bos"' : '') + '>' + dd + '</dd></div>';
+    const urun = el("urun").value.trim();
+    const tarih = el("tarih").value;
+    el("ozet").innerHTML =
+      satir("Parça", urun ? kac(urun) : "yazılmadı", !urun) +
+      satir("Yöntem ve malzeme", kac(el("yontem").value) + ", " + (el("malzeme").value.trim() ? kac(el("malzeme").value.trim()) : "malzeme yazılmadı")) +
+      satir("Adet", Number.isInteger(adet) && adet > 0 ? AKIS.sayi(adet) : "yazılmadı", !(adet > 0)) +
+      satir("Teslim", AKIS.tarihGecerli(tarih) ? AKIS.tarih(tarih) + ", " + kac(AKIS.yerAdi(secilenYer())) : "tarih seçilmedi") +
+      satir("Uzaklık", maxKm ? "en fazla " + maxKm + " km" : "sınırsız") +
+      satir("Ek", ek ? kac(ek.ad) + " <small>yalnız adı gider</small>" : "yok");
+  }
+  let sayiZaman = null;
+  function sayiCiz() {
+    if (!veri.length) return;
+    const t = { yontem: el("yontem").value, malzeme: el("malzeme").value.trim(), teslimYeri: secilenYer(), gonderen };
+    const hepsi = AKIS.uygunlar(veri, t, 0);
+    const sayilar = {};
+    AKIS.mesafeSecenekleri.forEach(k => { sayilar[k] = hepsi.filter(x => !k || x.km <= k).length; });
+    mesafeCiz(sayilar);
+    const icinde = hepsi.filter(x => !maxKm || x.km <= maxKm);
+    const sinir = maxKm ? maxKm + " km içinde" : "uzaklık sınırı olmadan";
+    let h;
+    if (!t.malzeme) {
+      h = "Malzemeyi yazınca kaç üreticinin yapabileceği burada görünür.";
+    } else if (icinde.length) {
+      h = '<b>' + icinde.length + ' üretici</b> bu işi ' + sinir + ' yapabilir; en yakını ' + Math.round(icinde[0].km) + ' km.' +
+        '<small>Örnek veri; üreticilerin yöntem ve malzeme beyanına göre.</small>';
+    } else if (hepsi.length) {
+      h = '<b>' + kac(sinir.charAt(0).toLocaleUpperCase("tr") + sinir.slice(1)) + ' üretici yok.</b> En yakın uygun üretici ' + Math.round(hepsi[0].km) + ' km uzakta; üst sınırı büyütün.' +
+        '<small>Örnek veri; üreticilerin yöntem ve malzeme beyanına göre.</small>';
+    } else {
+      const yontemde = veri.filter(u => kucuk(u.yontem) === kucuk(t.yontem) && u.id !== gonderen.id);
+      const beyanlar = new Set();
+      yontemde.forEach(u => (u.malzemeler || []).forEach(m => beyanlar.add(m)));
+      h = '<b>Hiçbir üretici ' + kac(t.malzeme) + ' beyan etmemiş.</b> Örnek veride ' + kac(t.yontem) + ' yapan ' + yontemde.length + ' üretici var; beyan ettikleri malzemeler: ' +
+        kac(Array.from(beyanlar).sort((a, b) => a.localeCompare(b, "tr")).join(", ")) + '.';
+    }
+    el("sayi").innerHTML = h;
+  }
+  /* Gönderim denendikten sonra özet hata satırı alanlarla birlikte güncellenir */
+  const alanAdi = { urun: "ürün", malzeme: "malzeme", adet: "adet", tarih: "teslim tarihi" };
+  function hataOzeti(hatali) {
+    el("hata").hidden = !hatali.length;
+    el("hata").textContent = hatali.length ? (hatali.length === 1 ? "Bir alan" : hatali.length + " alan") +
+      " eksik ya da hatalı: " + hatali.map(a => alanAdi[a]).join(", ") + "." : "";
+  }
+  function degisti() {
+    if (!el("hata").hidden) hataOzeti(Object.keys(kurallar).filter(ad => kurallar[ad]()));
+    ozetCiz();
+    clearTimeout(sayiZaman);
+    sayiZaman = setTimeout(sayiCiz, 200);
+  }
+  ["urun", "malzeme", "adet", "tarih"].forEach(id => el(id).addEventListener("input", degisti));
+  ["yontem", "yer", "tarih"].forEach(id => el(id).addEventListener("change", degisti));
+  el("yontem").addEventListener("change", malzemeleriDoldur);
+  el("mesafe").addEventListener("change", e => {
+    if (e.target.name !== "mesafe") return;
+    maxKm = Number(e.target.value);
+    ozetCiz(); sayiCiz();
+    const r = el("mesafe").querySelector('input[value="' + maxKm + '"]');
+    if (r) r.focus();
+  });
+  ekCiz();
+  ozetCiz();
+
+  /* ---------- Üretici verisi ---------- */
+  if (gonderen.rol === "uretici") { el("duzen").hidden = true; el("yukleniyor").hidden = false; }
+  AKIS.ureticileriYukle().then(d => {
+    veri = d.ureticiler;
+    if (gonderen.rol === "uretici") {
+      uretici = veri.find(u => u.id === gonderen.id) || null;
+      if (!uretici) {
+        el("yukleniyor").textContent = gonderen.id + " örnek veride yok. ";
+        el("yukleniyor").insertAdjacentHTML("beforeend", '<a class="bag" href="uretici.html">Gelen taleplere dön</a>');
+        return;
+      }
+      gonderen.ad = uretici.ad;
+      sahipCiz();
+      /* Üretici kendi yönteminde, kendi yerinden açar (aynı sahibin kaydı yoksa) */
+      if (!ayniSahip) {
+        const kendi = { il: uretici.il, ilce: uretici.ilce, enlem: uretici.enlem, boylam: uretici.boylam };
+        bas.teslimYeri = kendi;
+        if (kucuk(uretici.yontem) !== kucuk(AKIS.ornekTalep.yontem)) { el("urun").value = ""; }
+        if (!(uretici.malzemeler || []).some(m => kucuk(m) === kucuk(bas.malzeme))) el("malzeme").value = (uretici.malzemeler || [""])[0];
+        el("ornekIsaret").textContent = "Alanlar örnekle ve sizin beyanınızla dolu; değiştirebilirsiniz.";
+      }
+      yontemleriDoldur([uretici.yontem], uretici.yontem);
+      el("yontem").disabled = true;
+      el("yontemNot").hidden = false;
+      el("yontemNot").textContent = "Beyanınızdaki yöntem; talep bu yöntemle çalışanlara gider.";
+    } else {
+      const y = [];
+      veri.forEach(u => { if (y.indexOf(u.yontem) < 0) y.push(u.yontem); });
+      yontemleriDoldur(y, el("yontem").value || bas.yontem);
+    }
+    konumlar = AKIS.konumlar(veri);
+    yerleriDoldur(bas.teslimYeri);
+    malzemeleriDoldur();
+    el("yerNot").textContent = "Konum yaklaşık: ilçedeki örnek üreticilerin ortalaması.";
+    el("yukleniyor").hidden = true;
+    el("duzen").hidden = false;
+    ozetCiz(); sayiCiz();
+  }).catch(() => {
+    el("yukleniyor").hidden = false;
+    el("duzen").hidden = gonderen.rol === "uretici";
+    el("yukleniyor").textContent = "Üretici verisi yüklenemedi; kaç üreticinin yapabileceği hesaplanamıyor. Sayfaları bir statik sunucudan açın.";
+  });
+
+  /* ---------- Kaydet ve üreticilere geç ---------- */
+  el("form").addEventListener("submit", e => {
+    e.preventDefault();
+    const sirali = ["urun", "malzeme", "adet", "tarih"];
+    const hatali = sirali.filter(ad => alanDenetle(ad, true));
+    sirali.forEach(ad => dokunuldu.add(ad));
+    if (hatali.length) {
+      hataOzeti(hatali);
+      el(hatali[0]).focus();
+      return;
+    }
+    el("hata").hidden = true;
+    if (gonderen.rol === "uretici" && !uretici) return;
+    const yer = secilenYer();
+    const yeni = {
+      urun: el("urun").value.trim(), yontem: el("yontem").value, malzeme: el("malzeme").value.trim(),
+      adet: adetOku(), teslimTarihi: el("tarih").value,
+      teslimYeri: { il: yer.il, ilce: yer.ilce, enlem: yer.enlem, boylam: yer.boylam },
+      maxKm, gonderen, ek
+    };
+    /* Sahip, yöntem, malzeme ya da yer değiştiyse eski gönderim ve seçim geçersiz */
+    const eski = AKIS.talep();
+    const sahipDegisti = !ayniSahip && kayitVar;
+    const degisti = sahipDegisti || eski.yontem !== yeni.yontem || kucuk(eski.malzeme) !== kucuk(yeni.malzeme) ||
+      eski.teslimYeri.il !== yeni.teslimYeri.il || eski.teslimYeri.ilce !== yeni.teslimYeri.ilce;
+    if (degisti) { AKIS.sil("gonderim"); AKIS.sil("secilen"); }
+    if (!AKIS.yaz("talep", yeni)) {
+      el("hata").hidden = false;
+      el("hata").textContent = "Talep kaydedilemedi: tarayıcı depolamaya izin vermiyor.";
+      return;
+    }
+    if (gonderen.rol === "uretici") AKIS.ureticiKimYaz(gonderen.id);
+    location.href = "ureticiler.html";
+  });
+})();
+</script>
+</body>
+</html>

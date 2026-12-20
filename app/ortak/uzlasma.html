@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#141517">
+<title>Uzlaşma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="uygulama-govde">
+<div id="surec"></div>
+
+<main class="ekran">
+  <header class="ekran-baslik">
+    <h1>Uzlaşma</h1>
+    <p id="altBaslik"></p>
+  </header>
+
+  <p class="durum-satiri" id="kumeNotu" hidden></p>
+
+  <ol class="uzlasma-seridi" id="serit" aria-label="Gri bölgedeki numuneler"></ol>
+
+  <div class="uzlasma-duzeni" id="duzen">
+    <div class="uzlasma-gorsel" id="gorsel"></div>
+
+    <section class="uzlasma-bilgi" aria-labelledby="kod">
+      <h2 class="kod" id="kod"></h2>
+      <p class="sira" id="sira"></p>
+
+      <div class="kusur-kunye koyu-kesit">
+        <div id="sema"></div>
+        <p id="kusur"></p>
+      </div>
+
+      <dl class="taraf-kararlari" id="tarafKararlari"></dl>
+
+      <div class="ortak-karar">
+        <h2 id="ortakBaslik">Ortak karar</h2>
+        <div class="kararlar" role="group" aria-labelledby="ortakBaslik" id="ortakKararlar">
+          <button type="button" class="karar gecer" data-karar="gecer" aria-pressed="false"><span class="isaret gecer" aria-hidden="true"></span>GEÇER</button>
+          <button type="button" class="karar kararsiz" data-karar="acik" aria-pressed="false"><span class="isaret kararsiz" aria-hidden="true"></span>AÇIK BIRAK</button>
+          <button type="button" class="karar gecmez" data-karar="gecmez" aria-pressed="false"><span class="isaret gecmez" aria-hidden="true"></span>GEÇMEZ</button>
+        </div>
+      </div>
+
+      <div class="kosul-secimi">
+        <h2 id="kosulBaslik">Koşul <span class="ornek-isaret">isteğe bağlı</span></h2>
+        <div class="cipler" role="group" aria-labelledby="kosulBaslik" id="cipler"></div>
+        <p class="aciklama" id="madde" aria-live="polite"></p>
+      </div>
+
+      <p class="durum-satiri uzlasma-ozet" id="ozet"></p>
+      <div class="uzlasma-gezinti">
+        <button type="button" class="ikincil" id="onceki">Önceki numune</button>
+        <button type="button" class="birincil" id="sonraki">Sonraki numune</button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<script src="veri.js"></script>
+<script>
+(function () {
+  "use strict";
+  const el = id => document.getElementById(id);
+  const kac = s => ORTAK.kacis(s);
+  const surecCiz = () => { el("surec").innerHTML = AKIS.surecHTML("uzlasma"); };
+  surecCiz();
+
+  /* Üretici kararlarını verdi ama alıcı (bu cihaz) bitirmediyse uzlaşma açılmaz:
+   * burada üreticinin kararı numune numune görünür. */
+  if (AKIS.ureticiKararDurumu().durum === "bekliyor") {
+    el("serit").hidden = true;
+    el("duzen").hidden = true;
+    el("altBaslik").textContent = "Üretici kararlarını verdi. Uzlaşma, siz de 12 numuneye karar verince açılır; o zamana kadar üreticinin kararlarını görmezsiniz.";
+    el("kumeNotu").hidden = false;
+    el("kumeNotu").innerHTML = '<a class="birincil" href="degerlendirme.html">Değerlendirmeyi bitir</a>';
+    window.addEventListener("storage", e => { if (e.key === null || e.key === ORTAK.depoAnahtari || e.key === AKIS.ureticiAnahtar.kararlar) location.reload(); });
+    return;
+  }
+
+  /* Görüşülecek numuneler: sahnenin 2. durumundaki gri bölge (bu cihazın kararları dahil) */
+  const K = AKIS.uzlasmaKumesi();
+  const t = K.tur;
+  const kume = K.kume;
+  const eski = AKIS.uzlasma();
+  const kararlar = {};
+  if (eski) kume.forEach(k => { if (eski.kararlar[k]) kararlar[k] = eski.kararlar[k]; });
+
+  const cihaz = t.katilimcilar.find(k => k.cihaz);
+  const katilimci = t.katilimcilar.length;
+
+  el("altBaslik").textContent = K.neden === "gri"
+    ? "Gri bölgede " + kume.length + " numune kaldı: üreticinin sınırıyla alıcı tarafının sınırı arasında. Her birine birlikte karar verin; vardığınız karar protokole girer."
+    : "Taraflardan birinin kararlarından tek bir sınır çıkmadı. Üreticiyle alıcı çoğunluğunun ayrıştığı " + kume.length + " numuneyi birlikte görüşün.";
+
+  if (eski && eski.kume.join() !== kume.join() && eski.kume.length) {
+    el("kumeNotu").hidden = false;
+    el("kumeNotu").textContent = "Değerlendirme kararları değiştiği için gri bölge de değişti. Yeni bölgede kalan numunelerin önceki ortak kararları korundu.";
+  }
+
+  if (!kume.length) {
+    el("duzen").hidden = true;
+    el("serit").hidden = true;
+    el("altBaslik").textContent = "İki tarafın sınırı aynı yerde; görüşülecek numune yok. Protokol iki tarafın ortak kararlarından hazırlanır.";
+    el("kumeNotu").hidden = false;
+    el("kumeNotu").innerHTML = '<a class="birincil" href="protokol.html">Protokolü aç</a>';
+    return;
+  }
+
+  function kaydet() {
+    AKIS.yaz("uzlasma", { kume, kararlar, tarih: AKIS.bugun(), tamam: kume.every(k => kararlar[k]) });
+  }
+
+  const ad = { gecer: "geçer", gecmez: "geçmez", acik: "açık" };
+  const isaretSinifi = { gecer: "gecer", gecmez: "gecmez", acik: "kararsiz" };
+  const indeks = kod => t.sira.findIndex(n => n.kod === kod);
+
+  let j = kume.findIndex(k => !kararlar[k]);
+  if (j < 0) j = 0;
+
+  function seritCiz() {
+    el("serit").innerHTML = kume.map((kod, i) => {
+      const n = ORTAK.numune(kod), o = kararlar[kod];
+      return '<li><button type="button" data-j="' + i + '"' + (i === j ? ' aria-current="true"' : '') + '>' +
+        '<span class="kucuk">' + ORTAK.gorselHTML(n) + '</span>' +
+        '<b>' + kod + '</b>' +
+        '<small>' + (o ? '<span class="isaret ' + isaretSinifi[o.karar] + '" aria-hidden="true"></span>' + ad[o.karar] : 'karar yok') + '</small>' +
+        '</button></li>';
+    }).join("");
+  }
+
+  function kararSatiri(k) {
+    if (!k) return '<span class="isaret yok" aria-hidden="true"></span><b>KARAR YOK</b>';
+    if (k === "bolunmus") return '<span class="isaret bos" aria-hidden="true"></span><b>BÖLÜNMÜŞ</b>';
+    return '<span class="isaret ' + k + '" aria-hidden="true"></span><b>' + ORTAK.kararAdi[k] + '</b>';
+  }
+
+  function goster() {
+    const kod = kume[j];
+    const n = ORTAK.numune(kod);
+    const i = indeks(kod);
+    const s = t.sayimlar[i];
+    const o = kararlar[kod];
+
+    el("gorsel").innerHTML = ORTAK.gorselHTML(n);
+    el("kod").textContent = n.kod;
+    el("sira").textContent = "Gri bölgede " + (j + 1) + " / " + kume.length + "; kusur şiddeti sırası " + n.siddet + " / " + t.sira.length;
+    el("sema").innerHTML = ORTAK.bolgeSemasi(n.bolge);
+    el("kusur").innerHTML = ORTAK.turAdi[n.tur].charAt(0).toLocaleUpperCase("tr") + ORTAK.turAdi[n.tur].slice(1) + ", " + kac(n.olcu) +
+      '<span>' + kac(n.aciklama) + '. ' + n.bolge + ' bölgesi, ' + ORTAK.bolgeAdi[n.bolge] + '.</span>';
+
+    let d = '<dt>Üretici' + (t.ureticiGercek ? ', ' + kac(t.ureticiId) : '') + '</dt><dd>' + kararSatiri(t.ureticiDizi[i]) + '</dd>' +
+      '<dt>Alıcı tarafı</dt><dd>' + kararSatiri(s.sonuc) +
+        '<small>' + s.gecer + ' geçer, ' + s.kararsiz + ' kararsız, ' + s.gecmez + ' geçmez; ' + katilimci + ' katılımcı' + (cihaz ? ', siz dahil' : '') + '</small></dd>';
+    if (cihaz) d += '<dt>Sizin kararınız</dt><dd>' + kararSatiri(cihaz.kararlar[kod]) + '</dd>';
+    el("tarafKararlari").innerHTML = d;
+
+    document.querySelectorAll("#ortakKararlar .karar").forEach(b => {
+      const secili = !!o && o.karar === b.dataset.karar;
+      b.setAttribute("aria-pressed", String(secili));
+      b.classList.toggle("secildi", secili);
+    });
+
+    const uygun = AKIS.kosullar.filter(c => c.uygun(n));
+    const gecer = !!o && o.karar === "gecer";
+    el("cipler").innerHTML = uygun.map(c =>
+      '<button type="button" class="cip" data-kosul="' + c.id + '" aria-pressed="' + (gecer && o.kosullar.indexOf(c.id) >= 0) + '"' +
+      (gecer ? '' : ' disabled') + '>' + kac(c.ad) + '</button>').join("");
+    el("madde").innerHTML = o
+      ? 'Protokole girecek madde: <b>' + kac(AKIS.kuralMetni(n, o.karar, o.kosullar)) + '</b>'
+      : 'Koşul yalnız GEÇER kararına eklenir.';
+
+    const verilen = kume.filter(k => kararlar[k]).length;
+    el("ozet").textContent = verilen + " / " + kume.length + " numuneye ortak karar verildi." +
+      (verilen < kume.length ? " Karar verilmeyen numune protokolde açık sayılır." : " Protokol bu kararlardan hazırlanır.");
+    el("onceki").disabled = j === 0;
+    el("sonraki").textContent = j === kume.length - 1 ? "Protokolü aç" : "Sonraki numune";
+    seritCiz();
+  }
+
+  function kararVer(k) {
+    const kod = kume[j];
+    const once = kararlar[kod];
+    kararlar[kod] = { karar: k, kosullar: k === "gecer" && once && once.karar === "gecer" ? once.kosullar : [] };
+    kaydet();
+    goster();
+    surecCiz();
+  }
+
+  document.querySelectorAll("#ortakKararlar .karar").forEach(b =>
+    b.addEventListener("click", () => kararVer(b.dataset.karar)));
+
+  el("cipler").addEventListener("click", e => {
+    const c = e.target.closest(".cip");
+    if (!c || c.disabled) return;
+    const o = kararlar[kume[j]];
+    if (!o || o.karar !== "gecer") return;
+    const id = c.dataset.kosul;
+    const yer = o.kosullar.indexOf(id);
+    if (yer >= 0) o.kosullar.splice(yer, 1); else o.kosullar.push(id);
+    kaydet();
+    goster();
+    const yeni = el("cipler").querySelector('[data-kosul="' + id + '"]');
+    if (yeni) yeni.focus();
+  });
+
+  function git(yeni) {
+    if (yeni < 0 || yeni >= kume.length) return;
+    j = yeni;
+    goster();
+  }
+  el("onceki").addEventListener("click", () => git(j - 1));
+  el("sonraki").addEventListener("click", () => {
+    if (j < kume.length - 1) return git(j + 1);
+    kaydet();
+    location.href = "protokol.html";
+  });
+  el("serit").addEventListener("click", e => {
+    const b = e.target.closest("button[data-j]");
+    if (!b) return;
+    git(Number(b.dataset.j));
+    const yeni = el("serit").querySelector('[data-j="' + j + '"]');
+    if (yeni) yeni.focus();
+  });
+
+  /* Klavye: 1 geçer, 2 açık bırak, 3 geçmez (telefondaki sırayla); ok tuşları numune değiştirir */
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const tag = (e.target.tagName || "").toLowerCase();
+    if (tag === "input" || tag === "select" || tag === "textarea") return;
+    const harita = { "1": "gecer", "2": "acik", "3": "gecmez" };
+    if (harita[e.key]) { e.preventDefault(); kararVer(harita[e.key]); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); git(j + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); git(j - 1); }
+  });
+
+  goster();
+})();
+</script>
+</body>
+</html>

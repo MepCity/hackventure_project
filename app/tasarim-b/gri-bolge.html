@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gri bölge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="sahne-govde">
+
+<div class="sahne" id="sahne" data-durum="1">
+
+  <header class="sahne-ust">
+    <div aria-live="polite">
+      <h1 id="durumBaslik">Kararlar gizli</h1>
+      <p class="alt-baslik" id="durumAlt"></p>
+    </div>
+    <div class="katilim">
+      <p class="sayac"><span id="katilimciSayisi">8</span> katılımcı</p>
+      <p class="yonerge">Karekodu okutun, alıcı olarak karar verin.</p>
+      <div class="karekod" role="img" aria-label="Karekod yeri">Karekod</div>
+    </div>
+  </header>
+
+  <main class="matris">
+    <div class="etiketler" id="etiketler"></div>
+    <div class="kolonlar">
+      <div class="katman" aria-hidden="true">
+        <div class="bant" id="bant" hidden>
+          <div class="bant-yazi" id="bantYazi"></div>
+        </div>
+        <div class="cizgi uretici sag" id="cizgiU" hidden>
+          <div class="cizgi-etiket">Üretici sınırı<small>buraya kadar geçer</small></div>
+        </div>
+        <div class="cizgi alici sol" id="cizgiA" hidden>
+          <div class="cizgi-etiket">Alıcı sınırı<small>çoğunluk buraya kadar geçer</small></div>
+        </div>
+        <div class="sinir-yok" id="sinirYok" hidden></div>
+      </div>
+      <div class="sutunlar" id="sutunlar"></div>
+    </div>
+  </main>
+
+  <footer class="sahne-alt">
+    <nav class="durumlar" aria-label="Sahne durumu">
+      <button type="button" data-durum="1"><span>1</span>Kararlar gizli</button>
+      <button type="button" data-durum="2"><span>2</span>İlk değerlendirme</button>
+      <button type="button" data-durum="3"><span>3</span>Uzlaşma sonrası</button>
+    </nav>
+    <div class="lejant">
+      <div class="satir">
+        <span class="oge"><span class="isaret gecer"></span><b>GEÇER</b></span>
+        <span class="oge"><span class="isaret kararsiz"></span><b>KARARSIZ</b></span>
+        <span class="oge"><span class="isaret gecmez"></span><b>GEÇMEZ</b></span>
+        <span class="oge" id="lejantCihaz" hidden><span class="isaret bos" style="box-shadow:0 0 0 3px var(--zemin),0 0 0 5px var(--metin)"></span>bu cihazın kararı</span>
+      </div>
+      <div class="satir">
+        <span class="oge"><span class="cizgi-ornek"></span>üreticinin sınırı</span>
+        <span class="oge"><span class="cizgi-ornek kesik"></span>alıcı tarafının sınırı, çoğunluk kararı</span>
+      </div>
+      <p class="dipnot" id="dipnot" hidden>Tutarsız: daha hafif bir numuneye geçmez deyip daha ağırına geçer demiş. Bu kararlardan tek bir sınır çıkmıyor.</p>
+    </div>
+  </footer>
+
+</div>
+
+<script src="veri.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const SUTUN = 120, ARA = 12, ADIM = SUTUN + ARA;
+  /* k numune geçer tarafında kalıyorsa sınır, k'ıncı ile (k+1)'inci arasındaki aralığın ortasındadır */
+  const sinirX = k => k * ADIM - ARA / 2;
+
+  const el = id => document.getElementById(id);
+  const sahne = el("sahne");
+  const sira = ORTAK.sirali();
+
+  const BASLIK = {
+    1: ["Kararlar gizli", "Katılımcılar karar veriyor. Sonuçlar herkes bitirince açılacak."],
+    2: ["İlk değerlendirme", "Parlak siyah ABS kapak, Ø 64 mm. 12 numune, kusur şiddetine göre hafiften ağıra."],
+    3: ["Uzlaşma sonrası", "İkinci tur: aynı 12 numune, tartışmadan sonra yeniden değerlendirildi."]
+  };
+
+  /* ---------- Sabit iskelet: görseller ve künyeler bir kez çizilir ---------- */
+  el("sutunlar").innerHTML = sira.map((n, i) =>
+    '<div class="sutun" data-i="' + i + '">' +
+      '<div class="h-ust"></div>' +
+      '<div class="h-gorsel"><div class="gorsel-kutu">' + ORTAK.gorselHTML(n) +
+        '<span class="bolge-harfi" aria-hidden="true">' + n.bolge + '</span></div></div>' +
+      '<div class="h-kunye"><span class="kunye-kod">' + n.kod + '</span>' +
+        '<span class="kunye-tur">' + ORTAK.turAdi[n.tur] + ', ' + n.olcu + '</span></div>' +
+      '<div class="dinamik"></div>' +
+      '<div class="h-bant-alt"></div>' +
+    '</div>'
+  ).join("");
+  const sutunlar = Array.from(document.querySelectorAll(".sutun"));
+
+  function isaret(k, durum) {
+    if (!k) return '<span class="isaret yok" aria-hidden="true"></span>';
+    if (durum === 1) return '<span class="isaret bos" aria-hidden="true"></span>';
+    return '<span class="isaret ' + k + '" aria-hidden="true"></span><span class="gizli-metin">' + ORTAK.kararAdi[k] + '</span>';
+  }
+
+  let durum = 1;
+
+  function ciz(yeni, onceki) {
+    durum = yeni;
+    sahne.dataset.durum = String(durum);
+
+    /* Tek hareket: yalnız 2'den 3'e geçerken */
+    sahne.classList.toggle("yaklas", onceki === 2 && durum === 3);
+
+    const ilk = ORTAK.tur(1, true);
+    const cihazVar = ilk.katilimcilar.some(k => k.cihaz);
+    const veri = durum === 3 ? ORTAK.tur(2, false) : ilk;
+
+    /* Satırlar: katılımcılar; cihaz 2. turda yoksa boş satır olarak kalır */
+    const satirlar = veri.katilimcilar.slice();
+    if (durum === 3 && cihazVar) satirlar.push({ ad: "Siz", kararlar: {}, cihaz: true, ikinciTurdaYok: true, sinir: { tutarli: true } });
+
+    /* Başlık ve sayaç */
+    el("durumBaslik").textContent = BASLIK[durum][0];
+    el("durumAlt").textContent = BASLIK[durum][1];
+    el("katilimciSayisi").textContent = String(ilk.katilimcilar.length);
+    el("lejantCihaz").hidden = !cihazVar;
+
+    /* Etiket sütunu */
+    const acik = durum !== 1;
+    let e = '<div class="h-ust"></div>' +
+      '<div class="h-gorsel"><span class="siddet-yonu">Kusur şiddeti</span>' +
+        '<span class="siddet-alt">hafiften ağıra,<br>soldan sağa</span></div>' +
+      '<div class="h-kunye"></div>' +
+      '<div class="h-uretici">Üretici</div>' +
+      '<div class="h-grup">Alıcı tarafı</div>';
+    satirlar.forEach(k => {
+      let not = "";
+      if (k.cihaz) not = '<span class="not">' + (k.ikinciTurdaYok ? "2. turda yok" : "bu cihaz") + '</span>';
+      else if (acik && !k.sinir.tutarli) not = '<span class="not">tutarsız</span>';
+      e += '<div class="h-satir' + (k.cihaz ? " cihaz-satiri" : "") + '">' + k.ad + not + '</div>';
+    });
+    e += '<div class="h-sayi">' + (acik ? "Geçer diyen" : "Gelen karar") + '</div>' +
+      '<div class="h-bant-alt"></div>';
+    el("etiketler").innerHTML = e;
+
+    /* Sütunların değişen kısmı */
+    const gri = acik ? veri.gri : null;
+    sira.forEach((n, i) => {
+      const s = veri.sayimlar[i];
+      let d = '<div class="h-uretici">' + isaret(veri.ureticiDizi[i], durum) + '</div>' +
+        '<div class="h-grup"></div>';
+      satirlar.forEach(k => {
+        d += '<div class="h-satir' + (k.cihaz ? " cihaz" : "") + '">' + isaret(k.kararlar[n.kod], durum) + '</div>';
+      });
+      d += '<div class="h-sayi">' + (acik ? "<b>" + s.gecer + "</b>/" + s.n : "<b>" + s.n + "</b>") + '</div>';
+      sutunlar[i].querySelector(".dinamik").innerHTML = d;
+
+      const disarida = !!(gri && gri.adet > 0 && (i < gri.bas || i >= gri.son));
+      sutunlar[i].classList.toggle("disarida", disarida);
+    });
+
+    /* Sınır çizgileri */
+    const u = veri.ureticiSinir, a = veri.aliciSinir;
+    const cizgiU = el("cizgiU"), cizgiA = el("cizgiA");
+    cizgiU.hidden = !acik || !u.tutarli;
+    cizgiA.hidden = !acik || !a.tutarli;
+    if (u.tutarli) cizgiU.style.transform = "translateX(" + sinirX(u.sinir) + "px)";
+    if (a.tutarli) cizgiA.style.transform = "translateX(" + sinirX(a.sinir) + "px)";
+    /* Soldaki çizginin etiketi sola, sağdakinin sağa yazılır; çakışmazlar */
+    const ureticiSagda = !a.tutarli || (u.tutarli && u.sinir >= a.sinir);
+    cizgiU.classList.toggle("sag", ureticiSagda);
+    cizgiU.classList.toggle("sol", !ureticiSagda);
+    cizgiA.classList.toggle("sag", !ureticiSagda);
+    cizgiA.classList.toggle("sol", ureticiSagda);
+
+    /* Sınır çıkmayan taraf için not; yapay sınır çizilmez */
+    const notlar = [];
+    if (acik && !u.tutarli) notlar.push("Üretici: bu kararlardan tek bir sınır çıkmıyor.");
+    if (acik && !a.tutarli) notlar.push("Alıcı çoğunluğu: bu kararlardan tek bir sınır çıkmıyor.");
+    el("sinirYok").hidden = notlar.length === 0;
+    el("sinirYok").innerHTML = notlar.join("<br>");
+
+    /* Gri bölge */
+    const bant = el("bant");
+    bant.hidden = !gri;
+    if (gri) {
+      bant.style.transform = "translateX(" + sinirX(gri.bas) + "px)";
+      bant.style.width = (sinirX(gri.son) - sinirX(gri.bas)) + "px";
+      el("bantYazi").innerHTML = gri.adet > 0
+        ? '<span class="bant-ad">GRİ BÖLGE</span><span class="bant-sayi">' + gri.adet + ' numune</span>'
+        : '<span class="bant-ad">GRİ BÖLGE</span><span class="bant-sayi">kapandı</span>';
+    }
+
+    /* Tutarsızlık dipnotu, yalnız tutarsız biri varsa ve kararlar açıksa */
+    el("dipnot").hidden = !(acik && veri.katilimcilar.some(k => !k.sinir.tutarli));
+
+    document.querySelectorAll(".durumlar button").forEach(b => {
+      if (Number(b.dataset.durum) === durum) b.setAttribute("aria-current", "step");
+      else b.removeAttribute("aria-current");
+    });
+
+    history.replaceState(null, "", "#" + durum);
+  }
+
+  function git(yeni) {
+    yeni = Math.max(1, Math.min(3, yeni));
+    if (yeni !== durum) ciz(yeni, durum);
+  }
+
+  document.querySelectorAll(".durumlar button").forEach(b =>
+    b.addEventListener("click", () => git(Number(b.dataset.durum))));
+
+  document.addEventListener("keydown", e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "ArrowRight") { e.preventDefault(); git(durum + 1); }
+    else if (e.key === "ArrowLeft") { e.preventDefault(); git(durum - 1); }
+    else if (e.key === "1" || e.key === "2" || e.key === "3") git(Number(e.key));
+  });
+
+  /* Telefon aynı tarayıcıda başka sekmede karar verirse sayaç ve noktalar yenilenir */
+  window.addEventListener("storage", e => {
+    if (e.key === ORTAK.depoAnahtari || e.key === null) ciz(durum, durum);
+  });
+
+  /* 1920×1080 tuvali pencereye sığdır */
+  function olcekle() {
+    const o = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    const x = (window.innerWidth - 1920 * o) / 2;
+    const y = (window.innerHeight - 1080 * o) / 2;
+    sahne.style.transform = "translate(" + x + "px," + y + "px) scale(" + o + ")";
+  }
+  window.addEventListener("resize", olcekle);
+  olcekle();
+
+  const baslangic = Number((location.hash || "").replace("#", ""));
+  ciz(baslangic >= 1 && baslangic <= 3 ? baslangic : 1, null);
+})();
+</script>
+</body>
+</html>

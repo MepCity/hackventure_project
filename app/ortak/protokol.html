@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kalite protokolü</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="protokol-govde">
+<div id="surec"></div>
+
+<!-- ============================ SAYFA 1 ============================ -->
+<article class="sayfa" aria-label="Sayfa 1">
+  <div class="cerceve">
+
+    <header class="ust">
+      <div>
+        <h1>Kalite protokolü</h1>
+        <p class="ust-aciklama" id="ustAciklama"></p>
+      </div>
+      <table class="tablo-cizgili">
+        <caption>Revizyonlar</caption>
+        <thead><tr><th>Rev.</th><th>Tarih</th><th>Açıklama</th><th>Onay</th></tr></thead>
+        <tbody id="revizyonlar"></tbody>
+      </table>
+    </header>
+
+    <section class="bolum">
+      <h2><span class="es">1</span>Referans görseller</h2>
+      <p class="bolum-giris" id="refGiris"></p>
+      <div id="referanslar"></div>
+    </section>
+
+    <p class="ornek-notu">Bu belge örnek veriyle üretilmiştir.</p>
+    <footer class="antet" data-sayfa="1"></footer>
+  </div>
+</article>
+
+<!-- ============================ SAYFA 2 ============================ -->
+<article class="sayfa" aria-label="Sayfa 2">
+  <div class="cerceve">
+
+    <div class="sayfa-ust"><b>Kalite protokolü</b><span class="es" id="sayfaUstNo"></span></div>
+
+    <section class="bolum">
+      <h2><span class="es">2</span>Koşullar</h2>
+      <div class="kosul-duzeni">
+        <ol class="kosullar" id="kosullar"></ol>
+        <div class="yan-sutun">
+          <div class="sema-kutusu">
+            <p class="sema-baslik">Bölgeler, kesit görünüş</p>
+            <div id="sema"></div>
+            <dl>
+              <dt>A</dt><dd>Görünen ön yüz</dd>
+              <dt>B</dt><dd>Yan yüz</dd>
+              <dt>C</dt><dd>Görünmeyen iç yüz</dd>
+            </dl>
+          </div>
+          <div class="sema-kutusu">
+            <p class="sema-baslik">Değerlendirme koşulları</p>
+            <dl class="deger-listesi" id="degerlendirme"></dl>
+            <p class="kutu-notu">Değerler örnektir. Koşullar bu ortamda bakılarak uygulanır.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bolum">
+      <h2><span class="es">3</span>Açık kalan uyuşmazlıklar</h2>
+      <div id="uyusmazliklar"></div>
+      <p class="not-satiri" id="tutarsizNot" hidden></p>
+    </section>
+
+    <section class="bolum">
+      <h2><span class="es">4</span>Onay</h2>
+      <div class="onay">
+        <div class="onay-kutusu">
+          <b>Alıcı adına</b>
+          <div class="onay-alanlari">
+            <span class="onay-alani">Ad, soyad</span><span class="onay-alani">İmza</span><span class="onay-alani">Tarih</span>
+          </div>
+        </div>
+        <div class="onay-kutusu">
+          <b>Üretici adına</b>
+          <div class="onay-alanlari">
+            <span class="onay-alani">Ad, soyad</span><span class="onay-alani">İmza</span><span class="onay-alani">Tarih</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <p class="ornek-notu">Bu belge örnek veriyle üretilmiştir.</p>
+    <footer class="antet" data-sayfa="2"></footer>
+  </div>
+</article>
+
+<script src="veri.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  const P = VERI.protokol;
+  const U = VERI.urun;
+  /* Uzlaşma ekranında ortak karar varsa onlardan; yoksa örnek verinin 2. turundan (sahneyle aynı hesap) */
+  const H = ORTAK.protokolHesapla();
+  /* Üretici kararlarını verdi ama alıcı bitirmediyse belge üreticinin kararlarını kullanmaz
+   * (alıcı onları kendi kararını vermeden görmez); ekranda, kâğıdın dışında söylenir. */
+  const ureticiBekliyor = AKIS.ureticiKararDurumu().durum === "bekliyor";
+  const uzlasmadan = H.kaynak === "uzlasma";
+  const t = H.tur;
+  const kac = s => ORTAK.kacis(s);
+  const el = id => document.getElementById(id);
+  const sayfaSayisi = document.querySelectorAll(".sayfa").length;
+  const buyukHarf = s => s.charAt(0).toLocaleUpperCase("tr") + s.slice(1);
+
+  /* Akış: süreç çizgisi kâğıdın üstünde (baskıda yok) */
+  document.body.classList.add("akis-kipi");
+  AKIS.gorulduIsaretle("protokol");
+  el("surec").innerHTML = AKIS.surecHTML("protokol", { ileri: { yol: "hafiza.html", metin: "Teslimat sonrası kayıt" } }) +
+    (ureticiBekliyor ? '<p class="protokol-ekran-notu">Üretici kararlarını verdi; siz değerlendirmeyi bitirmeden belge onları kullanmaz. Aşağıdaki belgede üreticinin kararları örnek veridir. <a class="bag" href="degerlendirme.html">Değerlendirmeyi bitir</a></p>' : '');
+
+  /* Taraflar ve ürün: akıştan (talep ve seçilen üretici); yoksa örnek veriden */
+  const talep = AKIS.talepKaydedildi() ? AKIS.talep() : null;
+  const secilen = AKIS.secilen();
+  const aliciAdi = AKIS.alici.ad || P.alici;
+  const ureticiAdi = secilen ? secilen.ad : P.uretici;
+  const urunAdi = talep ? talep.urun : U.ad + ", " + U.cap;
+  const malzemeAdi = talep ? talep.malzeme : U.malzeme;
+
+  document.title = P.belgeAdi + " " + P.belgeNo + " Rev. " + H.revizyon;
+  el("ustAciklama").textContent = (talep ? talep.urun : U.tanim + ", " + U.cap) + ". Görsel kusurlar için alıcı ile üreticinin uzlaştığı kabul sınırları.";
+  el("sayfaUstNo").textContent = P.belgeNo + " Rev. " + H.revizyon;
+
+  /* Revizyon tablosu: açıklamalar ilgili turun kararlarından üretilir */
+  el("revizyonlar").innerHTML = H.revizyonlar.map(r =>
+    '<tr><td class="es">' + kac(r.rev) + '</td><td class="es">' + kac(r.tarih) + '</td><td>' +
+    kac(r.aciklama) + '</td><td>' + kac(r.onay) + '</td></tr>').join("");
+
+  /* 1. Referans görseller */
+  const katilimci = t.katilimcilar.length;
+  if (uzlasmadan) {
+    const uz = H.uzlasma;
+    el("refGiris").textContent = "Sınır numuneleri ilk değerlendirmeden (üretici ve " + katilimci +
+      " katılımcı) ve " + uz.tarih + " tarihli uzlaşmadan alınmıştır. Gri bölgedeki " + uz.kume.length +
+      " numunede ortak karar, dışındakilerde iki tarafın da aynı kararı verdiği numuneler referans olur.";
+  } else {
+    el("refGiris").textContent = "Sınır numuneleri ikinci tur kararlarından alınmıştır (üretici ve " + katilimci +
+      " katılımcı). Yalnız iki tarafın da aynı kararı verdiği numuneler referans olur.";
+  }
+
+  const maddeMetni = m => m.length === 0 ? "genel" : (m.length === 1 ? "Madde " + m[0] : "Madde " + m.slice(0, -1).join(", ") + " ve " + m[m.length - 1]);
+  const kosulAdi = id => { const c = AKIS.kosullar.find(k => k.id === id); return c ? c.ad : id; };
+  const kararMetni = o => {
+    if (o.ortak && !o.ortak.bos) {
+      return 'Ortak karar, ' + ORTAK.kararKucuk[o.ortak.karar] +
+        (o.ortak.kosullar.length ? '; ' + o.ortak.kosullar.map(kosulAdi).map(kac).join(', ') : '') +
+        ' (üretici ' + (ORTAK.kararKucuk[o.uretici] || 'karar yok') + ', alıcı ' + (ORTAK.kararKucuk[o.sayim.sonuc] || 'karar yok') + ')';
+    }
+    return 'Üretici ' + ORTAK.kararKucuk[o.uretici] + ', alıcı ' + o.sayim[o.grup] + '/' + o.sayim.n + ' ' + ORTAK.kararKucuk[o.grup];
+  };
+  const ref = o => {
+    const n = o.n;
+    return '<figure class="ref">' + ORTAK.gorselHTML(n) +
+      '<figcaption>' +
+        '<div class="ref-no"><b>' + o.no + '</b><span class="es">' + n.kod + '</span></div>' +
+        '<dl>' +
+          '<dt>Kusur</dt><dd>' + buyukHarf(ORTAK.turAdi[n.tur]) + ', ' + kac(n.olcu) + '</dd>' +
+          '<dt>Bölge</dt><dd>' + n.bolge + ', ' + ORTAK.bolgeAdi[n.bolge] + '</dd>' +
+          '<dt>Karar</dt><dd>' + kararMetni(o) + '</dd>' +
+          '<dt>Koşul</dt><dd>' + maddeMetni(o.maddeler) + '</dd>' +
+        '</dl>' +
+      '</figcaption></figure>';
+  };
+  const grup = (tur, baslik, aciklama, liste) =>
+    '<div class="ref-grubu"><h3>' + ORTAK.kararSimgesi(tur) + baslik + ' <small>' + aciklama + '</small></h3>' +
+    (liste.length
+      ? '<div class="ref-izgara">' + liste.map(ref).join("") + '</div>'
+      : '<p class="bos-not">Bu grupta iki tarafın da aynı kararı verdiği numune yok.</p>') +
+    '</div>';
+
+  /* Uzlaşılan kararlar şiddet sırasıyla çelişirse "ve daha hafifleri" denmez (yapay sınır yok) */
+  el("referanslar").innerHTML = H.sinirYok
+    ? '<p class="bos-not">Bu turun kararlarından taraflardan biri için tek bir sınır çıkmadığından referans görsel seçilmedi.</p>'
+    : (H.sirasiz
+      ? '<p class="bos-not">Uzlaşılan kararlardan tek bir sınır çıkmıyor: ' + H.celiski.gecmez + ' geçmez, daha ağır ' + H.celiski.gecer +
+        ' geçer. Referanslar yalnız kendileri için geçerlidir; koşullar maddelerde yazılıdır.</p>' +
+        grup("gecer", "GEÇER örnekleri", "Bu görseller kabul edilir.", H.gecer) +
+        grup("gecmez", "GEÇMEZ örnekleri", "Bu görseller reddedilir.", H.gecmez)
+      : grup("gecer", "GEÇER sınırı", "Bu görseller ve daha hafifleri kabul edilir.", H.gecer) +
+        grup("gecmez", "GEÇMEZ sınırı", "Bu görseller ve daha ağırları reddedilir.", H.gecmez));
+
+  /* 2. Koşullar: metin taraflarca yazılır ya da uzlaşma kararından üretilir;
+   * atıflar hesaplanır (R: referans, U: açık uyuşmazlık) */
+  const vurgula = s => kac(s).replace(/(^|[\s;,.])(geçer|geçmez)(?=[\s;,.]|$)/g, "$1<b>$2</b>");
+  el("kosullar").innerHTML = H.kosullar.map(k =>
+    '<li><span class="madde">' + k.no + '</span><span>' + vurgula(k.metin) + '</span>' +
+    '<span class="ref-atif es">' + k.atif.join(", ") + (k.ortak ? '<span class="uz">uzlaşma</span>' : '') + '</span></li>').join("");
+
+  el("sema").innerHTML = ORTAK.bolgeSemasi(null, { olcu: true });
+  el("degerlendirme").innerHTML = P.degerlendirme.map(d =>
+    '<dt>' + kac(d.ad) + '</dt><dd><span class="es">' + kac(d.deger) + '</span>' + (d.ek ? ', ' + kac(d.ek) : '') + '</dd>').join("");
+
+  /* 3. Açık kalan uyuşmazlıklar: gri bölgede kalan numuneler */
+  const kararYazi = k => '<span class="karar-yazi">' + ORTAK.kararSimgesi(k) + ORTAK.kararKucuk[k] + '</span>';
+  if (H.acik.length) {
+    el("uyusmazliklar").innerHTML =
+      '<table class="tablo-cizgili uyusmazlik"><thead><tr>' +
+        '<th>No</th><th>Numune</th><th>Kusur ve bölge</th><th>Üretici</th><th>Alıcı çoğunluğu</th><th>Sonraki adım</th>' +
+      '</tr></thead><tbody>' +
+      H.acik.map(o => {
+        const n = o.n, s = o.sayim;
+        return '<tr>' +
+          '<td class="es">' + o.no + '</td>' +
+          '<td class="kucuk-gorsel">' + ORTAK.gorselHTML(n) + '<span class="es">' + n.kod + '</span></td>' +
+          '<td>' + buyukHarf(ORTAK.turAdi[n.tur]) + ', ' + kac(n.olcu) + '. ' + kac(n.aciklama) + '. ' + n.bolge + ', ' + ORTAK.bolgeAdi[n.bolge] + '.</td>' +
+          '<td>' + (o.uretici ? kararYazi(o.uretici) : 'karar yok') + '</td>' +
+          '<td>' + (s.sonuc ? kararYazi(s.sonuc) : 'karar yok') + '<br>' +
+            s.gecer + ' geçer, ' + s.kararsiz + ' kararsız, ' + s.gecmez + ' geçmez</td>' +
+          '<td>' + (uzlasmadan ? (o.ortak && o.ortak.bos ? 'Uzlaşmada görüşülmedi. ' : 'Uzlaşmada açık bırakıldı. ') : '') +
+            kac(P.uyusmazlikAdimi) + ' Sonuç Rev. ' + H.sonrakiRev + ' ile işlenecek.</td>' +
+        '</tr>';
+      }).join("") +
+      '</tbody></table>';
+  } else if (uzlasmadan) {
+    el("uyusmazliklar").innerHTML = '<p class="bos-not">Açık uyuşmazlık yok: gri bölgedeki ' + H.uzlasma.kume.length + ' numunenin hepsine uzlaşmada ortak karar verildi.</p>';
+  } else if (t.gri) {
+    el("uyusmazliklar").innerHTML = '<p class="bos-not">Açık uyuşmazlık yok: iki tarafın sınırı aynı yerde.</p>';
+  } else {
+    el("uyusmazliklar").innerHTML = '<p class="bos-not">Taraflardan birinin kararlarından tek bir sınır çıkmadığı için gri bölge hesaplanamadı. Bütün sınır numuneleri açık sayılır.</p>';
+  }
+
+  /* Tutarsız katılımcılar: kural gereği ayrı sınır çizilmedi */
+  const tutarsizMetin = [];
+  if (H.ureticiTutarsiz) {
+    tutarsizMetin.push("Üreticinin ilk değerlendirmedeki kararları şiddet sırasına göre tutarlı değil; bu kararlardan tek bir sınır çıkmıyor, üretici için sınır çizilmedi.");
+  }
+  if (H.tutarsizlar.length) {
+    const turMetni = turlar => turlar.length === 2 ? "iki turda da" : turlar[0] + ". turda";
+    tutarsizMetin.push(H.tutarsizlar.map(k =>
+      k.ad + " kararları " + turMetni(k.turlar) + " şiddet sırasına göre tutarlı değil; bu kararlardan tek bir sınır çıkmıyor.").join(" ") +
+      " Çoğunluk hesabında sayıldı, ayrı sınır çizilmedi.");
+  }
+  if (tutarsizMetin.length) {
+    el("tutarsizNot").hidden = false;
+    el("tutarsizNot").textContent = tutarsizMetin.join(" ");
+  }
+
+  /* Antet: teknik resim geleneğinde, her sayfanın altında */
+  document.querySelectorAll(".antet").forEach(a => {
+    const h = (alan, deger, sinif, es) =>
+      '<div' + (sinif ? ' class="' + sinif + '"' : '') + '><span class="alan">' + alan + '</span><span class="deger' + (es ? ' es' : '') + '">' + kac(deger) + '</span></div>';
+    a.innerHTML =
+      '<div class="belge-adi"><span class="alan">Belge adı</span><span class="deger">' + kac(P.belgeAdi) + '</span><span class="alt">' + kac(P.belgeAlt) + '</span></div>' +
+      h("Belge no", P.belgeNo, "", true) +
+      h("Revizyon", H.revizyon, "", true) +
+      h("Tarih", H.tarih, "", true) +
+      h("Sayfa", a.dataset.sayfa + " / " + sayfaSayisi, "", true) +
+      h("Ürün", urunAdi, "genis-2") +
+      h("Malzeme", malzemeAdi) +
+      h("Yüzey", U.yuzey) +
+      h("Alıcı", aliciAdi) +
+      h("Üretici", ureticiAdi, "genis-4");
+  });
+})();
+</script>
+</body>
+</html>

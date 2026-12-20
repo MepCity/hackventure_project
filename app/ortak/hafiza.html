@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#141517">
+<title>Teslimat sonrası</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="uygulama-govde">
+<div id="surec"></div>
+
+<main class="ekran hafiza">
+  <header class="ekran-baslik">
+    <h1>Teslimat sonrası</h1>
+    <p>Parçalar teslim edildi. Sonucu kaydedin: aynı üreticiyle bir sonraki işte, oturum açılırken karşınıza çıkar.</p>
+  </header>
+
+  <div class="siparis-satiri" id="siparis"></div>
+
+  <div class="hafiza-duzeni">
+    <form class="sonuc-formu" id="form" novalidate>
+      <fieldset>
+        <legend>Teslimatın sonucu</legend>
+        <div class="secim">
+          <label><input type="radio" name="sonuc" value="kabul">Kabul</label>
+          <label><input type="radio" name="sonuc" value="kismi">Kısmi ret</label>
+          <label><input type="radio" name="sonuc" value="ret">Ret</label>
+        </div>
+      </fieldset>
+
+      <div id="kusurAlani" hidden>
+        <fieldset>
+          <legend>Ret nedeni olan kusur</legend>
+          <div class="secim">
+            <label><input type="radio" name="tur" value="cizik">Çizik</label>
+            <label><input type="radio" name="tur" value="capak">Çapak</label>
+            <label><input type="radio" name="tur" value="leke">Leke</label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Bölge</legend>
+          <div class="kusur-alani">
+            <div class="secim">
+              <label><input type="radio" name="bolge" value="A">A</label>
+              <label><input type="radio" name="bolge" value="B">B</label>
+              <label><input type="radio" name="bolge" value="C">C</label>
+            </div>
+            <div class="koyu-kesit" id="sema"></div>
+          </div>
+        </fieldset>
+      </div>
+
+      <p class="gizlilik" id="gizlilik"></p>
+
+      <button type="submit" class="birincil" id="kaydet">Sonucu kaydet</button>
+      <p class="hata-satiri" id="hata" role="alert" hidden></p>
+    </form>
+
+    <section aria-labelledby="sonrakiBaslik">
+      <h2 id="sonrakiBaslik">Sonraki siparişte</h2>
+      <p class="aciklama" id="sonrakiAciklama"></p>
+      <div class="onizleme" id="onizleme" aria-live="polite"></div>
+      <ul class="kayit-listesi" id="kayitlar" hidden></ul>
+    </section>
+  </div>
+</main>
+
+<script src="veri.js"></script>
+<script>
+(function () {
+  "use strict";
+  const el = id => document.getElementById(id);
+  const kac = s => ORTAK.kacis(s);
+  const surecCiz = () => { el("surec").innerHTML = AKIS.surecHTML("hafiza"); };
+  surecCiz();
+
+  const talep = AKIS.talep();
+  const P = VERI.protokol;
+  let uretici = AKIS.secilen();
+
+  function siparisCiz() {
+    const H = ORTAK.protokolHesapla();
+    const ad = uretici ? uretici.id + " " + uretici.ad : P.uretici;
+    el("siparis").innerHTML =
+      '<div><span>Üretici</span><b>' + kac(ad) + '</b></div>' +
+      '<div><span>Parça</span><b>' + kac(talep.urun) + '</b></div>' +
+      '<div><span>Adet</span><b>' + AKIS.sayi(talep.adet) + '</b></div>' +
+      '<div><span>Kalite protokolü</span><b>' + kac(P.belgeNo + " Rev. " + H.revizyon) + '</b></div>';
+    const kisa = uretici ? uretici.ad : "üretici";
+    el("gizlilik").innerHTML = '<b>Bu kayıt yalnız iki tarafa görünür:</b> ' + kac(AKIS.alici.ad) + ' ve ' + kac(kisa) +
+      '. Eşleştirmeyi etkilemez; üretici aramasında, sıralamada ya da puan olarak hiçbir yerde kullanılmaz.';
+    el("sonrakiAciklama").textContent = "Aynı iki taraf yeni bir kalite oturumu açtığında, oturum ekranında taraflara şu satır görünür. Başka hiçbir üretici ya da alıcı görmez.";
+  }
+
+  function onizlemeCiz() {
+    const kayitlar = uretici ? AKIS.hafizaKayitlari(uretici.id) : [];
+    if (!kayitlar.length) {
+      el("onizleme").innerHTML = '<p class="aciklama">Henüz kayıt yok. Sonucu kaydedince satır burada belirir.</p>';
+      el("kayitlar").hidden = true;
+      return;
+    }
+    const son = kayitlar[kayitlar.length - 1];
+    el("onizleme").innerHTML =
+      '<p class="taraf-adi">Alıcının gördüğü</p><p class="uyari-satiri">' + kac(AKIS.hafizaSatiri(son, "alici")) + '</p>' +
+      '<p class="taraf-adi">' + kac(uretici.ad) + ' firmasının gördüğü</p><p class="uyari-satiri">' + kac(AKIS.hafizaSatiri(son, "uretici")) + '</p>' +
+      '<p><a class="bag" href="oturum.html">Oturum ekranında görün</a></p>';
+    el("kayitlar").hidden = false;
+    el("kayitlar").innerHTML = kayitlar.slice().reverse().map(k =>
+      '<li><span>' + kac(k.tarih) + '</span>' + kac(AKIS.sonucAdi[k.sonuc]) +
+      (k.sonuc !== "kabul" ? ', ' + kac(k.bolge) + ' bölgesinde ' + kac(ORTAK.turAdi[k.tur]) : '') +
+      '<span>' + kac(k.siparis) + '</span></li>').join("");
+  }
+
+  function secilen(ad) {
+    const r = document.querySelector('input[name="' + ad + '"]:checked');
+    return r ? r.value : null;
+  }
+  function formGuncelle() {
+    const s = secilen("sonuc");
+    el("kusurAlani").hidden = !s || s === "kabul";
+    el("sema").innerHTML = ORTAK.bolgeSemasi(secilen("bolge"));
+  }
+  el("form").addEventListener("change", formGuncelle);
+
+  el("form").addEventListener("submit", e => {
+    e.preventDefault();
+    const sonuc = secilen("sonuc");
+    const tur = secilen("tur"), bolge = secilen("bolge");
+    const eksik = [];
+    if (!uretici) eksik.push("üretici (oturum adımında seçilir)");
+    if (!sonuc) eksik.push("sonuç");
+    if (sonuc && sonuc !== "kabul") { if (!tur) eksik.push("kusur"); if (!bolge) eksik.push("bölge"); }
+    if (eksik.length) {
+      el("hata").hidden = false;
+      el("hata").textContent = "Seçilmedi: " + eksik.join(", ") + ".";
+      return;
+    }
+    el("hata").hidden = true;
+    const kayit = { tarih: AKIS.bugun(), sonuc, siparis: talep.urun + ", " + AKIS.sayi(talep.adet) + " adet" };
+    if (sonuc !== "kabul") { kayit.tur = tur; kayit.bolge = bolge; }
+    AKIS.hafizaEkle(uretici.id, kayit);
+    el("form").reset();
+    formGuncelle();
+    onizlemeCiz();
+    surecCiz();
+    el("onizleme").querySelector(".uyari-satiri").setAttribute("tabindex", "-1");
+    el("onizleme").querySelector(".uyari-satiri").focus();
+  });
+
+  function basla() {
+    siparisCiz();
+    formGuncelle();
+    onizlemeCiz();
+  }
+
+  if (uretici) basla();
+  else {
+    AKIS.ureticileriYukle()
+      .then(d => {
+        const s = AKIS.varsayilanSecim(d.ureticiler, talep);
+        if (s) { s.varsayilan = true; AKIS.yaz("secilen", s); uretici = AKIS.secilen(); }
+        basla();
+      })
+      .catch(basla);
+  }
+})();
+</script>
+</body>
+</html>

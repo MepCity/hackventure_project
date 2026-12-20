@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kör değerlendirme</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="telefon">
+<main class="kabuk">
+
+  <section class="degerlendirme" id="degerlendirme" aria-label="Numune değerlendirmesi">
+    <header class="etiket-serit">
+      <span class="numune-kodu es" id="kod">N-00</span>
+      <span class="numune-sira es" id="sira" aria-live="polite"></span>
+    </header>
+
+    <div class="sahne-gorsel" id="gorsel" tabindex="0" role="button"
+         aria-pressed="false" aria-label="Görseli yakınlaştır"></div>
+
+    <div class="bolge-serit">
+      <div id="sema"></div>
+      <div>
+        <div class="bolge-adi" id="bolgeAdi"></div>
+        <div class="bolge-tanim" id="bolgeTanim"></div>
+      </div>
+      <p class="ipucu">Görsele dokununca o nokta yakınlaşır, yeniden dokununca geri döner.</p>
+    </div>
+
+    <div class="kararlar" role="group" aria-label="Karar">
+      <button class="karar" type="button" data-karar="gecer"><span data-simge="gecer"></span>GEÇER</button>
+      <button class="karar" type="button" data-karar="kararsiz"><span data-simge="kararsiz"></span>KARARSIZ</button>
+      <button class="karar" type="button" data-karar="gecmez"><span data-simge="gecmez"></span>GEÇMEZ</button>
+    </div>
+  </section>
+
+  <section class="bitis" id="bitis" hidden>
+    <p class="bitis-sayi es" id="bitisSayi"></p>
+    <h1 id="bitisBaslik" tabindex="-1">Kararların kaydedildi.</h1>
+    <p class="devam">Sonuçlar sahne ekranında.</p>
+    <button class="yeniden" type="button" id="yeniden">Değerlendirmeyi baştan başlat</button>
+  </section>
+
+</main>
+
+<script src="veri.js"></script>
+<script>
+'use strict';
+(function () {
+  const ANAHTAR = 'ortak.kararlar';
+  const JURI_SETI = ['N-02', 'N-04', 'N-05', 'N-07', 'N-09', 'N-11'];
+  const numuneler = JURI_SETI.map((k) => VERI.numuneler.find((n) => n.kod === k));
+  const iki = (x) => String(x).padStart(2, '0');
+
+  const el = (id) => document.getElementById(id);
+  const kodEl = el('kod'), siraEl = el('sira'), gorselEl = el('gorsel'), semaEl = el('sema');
+  const bolgeAdiEl = el('bolgeAdi'), bolgeTanimEl = el('bolgeTanim');
+  const degerlendirmeEl = el('degerlendirme'), bitisEl = el('bitis');
+
+  function oku() {
+    try {
+      const o = JSON.parse(localStorage.getItem(ANAHTAR));
+      return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+    } catch (e) { return {}; }
+  }
+  function yaz(o) {
+    try { localStorage.setItem(ANAHTAR, JSON.stringify(o)); } catch (e) { /* özel kipte yazılamayabilir */ }
+  }
+
+  document.querySelectorAll('[data-simge]').forEach((s) => { s.outerHTML = kararSimgesi(s.dataset.simge); });
+
+  let kararlar = oku();
+  // Yarıda kalmış bir değerlendirme, ilk karar verilmemiş numuneden sürer.
+  let sira = numuneler.findIndex((n) => !GECERLI_KARARLAR.has(kararlar[n.kod]));
+  let kilit = false;
+
+  function goster() {
+    if (sira < 0 || sira >= numuneler.length) { bitir(); return; }
+    const n = numuneler[sira];
+    degerlendirmeEl.hidden = false;
+    bitisEl.hidden = true;
+    kodEl.textContent = n.kod;
+    siraEl.innerHTML = `${iki(sira + 1)} <span class="toplam">/ ${iki(numuneler.length)}</span>`;
+    gorselEl.innerHTML = numuneGorseli(n, { etiket: `${n.kod} numunesinin yüzey görseli` });
+    uzaklastir();
+    semaEl.innerHTML = bolgeSemasi(n.bolge);
+    bolgeAdiEl.textContent = `Bölge ${n.bolge}`;
+    bolgeTanimEl.textContent = BOLGE_ADI[n.bolge];
+  }
+
+  function bitir() {
+    degerlendirmeEl.hidden = true;
+    bitisEl.hidden = false;
+    el('bitisSayi').textContent = `${iki(numuneler.length)} / ${iki(numuneler.length)}`;
+    el('bitisBaslik').focus();
+  }
+
+  /* Yakınlaştırma: dokunulan nokta odak olur. */
+  function yakinlastir(xYuzde, yYuzde) {
+    gorselEl.style.setProperty('--odak-x', xYuzde + '%');
+    gorselEl.style.setProperty('--odak-y', yYuzde + '%');
+    gorselEl.classList.add('yakin');
+    gorselEl.setAttribute('aria-pressed', 'true');
+    gorselEl.setAttribute('aria-label', 'Görseli uzaklaştır');
+  }
+  function uzaklastir() {
+    gorselEl.classList.remove('yakin');
+    gorselEl.setAttribute('aria-pressed', 'false');
+    gorselEl.setAttribute('aria-label', 'Görseli yakınlaştır');
+  }
+  gorselEl.addEventListener('click', (e) => {
+    if (gorselEl.classList.contains('yakin')) { uzaklastir(); return; }
+    const r = gorselEl.getBoundingClientRect();
+    const x = Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100));
+    const y = Math.min(100, Math.max(0, ((e.clientY - r.top) / r.height) * 100));
+    yakinlastir(Math.round(x), Math.round(y));
+  });
+  gorselEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      if (gorselEl.classList.contains('yakin')) uzaklastir(); else yakinlastir(50, 50);
+    }
+  });
+
+  function kararVer(karar) {
+    if (kilit || sira < 0 || sira >= numuneler.length) return;
+    kilit = true;
+    // Çift dokunuşun sıradaki numuneye karar yazmasını önler.
+    setTimeout(() => { kilit = false; }, 350);
+    kararlar = oku();
+    kararlar[numuneler[sira].kod] = karar;
+    yaz(kararlar);
+    sira++;
+    goster();
+  }
+  document.querySelectorAll('.karar').forEach((b) => {
+    b.addEventListener('click', () => kararVer(b.dataset.karar));
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (degerlendirmeEl.hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape') { uzaklastir(); return; }
+    const harita = { '1': 'gecer', '2': 'kararsiz', '3': 'gecmez' };
+    if (harita[e.key]) kararVer(harita[e.key]);
+  });
+
+  el('yeniden').addEventListener('click', () => {
+    kararlar = oku();
+    JURI_SETI.forEach((k) => { delete kararlar[k]; });
+    yaz(kararlar);
+    sira = 0;
+    goster();
+    gorselEl.focus();
+  });
+
+  goster();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gri bölge</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="sahne-govde">
+<main class="sahne" id="sahne" data-durum="1">
+
+  <header class="sahne-baslik">
+    <div>
+      <h1>Gri bölge</h1>
+      <p class="sahne-alt-baslik">Parlak siyah ABS kapak, Ø64 mm. On iki numune, kusur şiddetine göre hafiften ağıra dizili.</p>
+    </div>
+    <div>
+      <div class="durum-denetim" role="group" aria-label="Sahne durumu">
+        <button class="durum-dugme" type="button" data-durum="1" aria-pressed="true"><span class="no">1</span>Kararlar gizli</button>
+        <button class="durum-dugme" type="button" data-durum="2" aria-pressed="false"><span class="no">2</span>İlk değerlendirme</button>
+        <button class="durum-dugme" type="button" data-durum="3" aria-pressed="false"><span class="no">3</span>Uzlaşma sonrası</button>
+      </div>
+      <p class="denetim-ipucu">Sol ve sağ ok tuşlarıyla da geçilir.</p>
+    </div>
+    <div class="karekod-alani">
+      <div class="karekod" role="img" aria-label="Karekod yeri">Karekod<br>yeri</div>
+      <p class="sayac"><span class="sayi" id="sayac">8</span>katılımcı</p>
+    </div>
+  </header>
+
+  <section class="tablo" id="tablo" aria-label="Numuneler ve kararlar">
+    <div class="katman alt" aria-hidden="true"><div class="gri-alan" id="griAlan"></div></div>
+
+    <div class="olcu-bandi"></div>
+    <div class="satir gorsel-satiri" id="gorselSatiri"></div>
+    <div class="satir kod-satiri" id="kodSatiri"></div>
+    <div class="satir eksen-satiri" aria-hidden="true">
+      <div class="etiket">Kusur şiddeti</div>
+      <div class="eksen"><span>hafif</span><span>ağır</span></div>
+    </div>
+    <div class="karar-satirlari" id="kararSatirlari"></div>
+    <div class="alt-bosluk"></div>
+
+    <div class="katman ust" id="ustKatman" aria-hidden="true">
+      <div class="sinir alici" id="aliciSiniri"><span class="sinir-etiketi">Alıcı sınırı (çoğunluk)</span></div>
+      <div class="sinir uretici" id="ureticiSiniri"><span class="sinir-etiketi">Üretici sınırı</span></div>
+      <div class="olcu" id="olcu"><div class="olcu-yazi"><b>GRİ BÖLGE</b><span id="griSayi"></span></div></div>
+      <div class="bant-notu" id="bantNotu"></div>
+    </div>
+  </section>
+
+  <footer class="sahne-alt">
+    <ul class="lejant iki" aria-label="Karar işaretleri">
+      <li><span data-simge="gecer"></span>geçer</li>
+      <li><span data-simge="bolunmus"></span>çoğunluk yok</li>
+      <li><span data-simge="kararsiz"></span>kararsız</li>
+      <li id="lejantCihaz"><span data-simge="gecer" data-cihaz="1"></span>bu cihazın kararı</li>
+      <li><span data-simge="gecmez"></span>geçmez</li>
+    </ul>
+    <ul class="lejant" aria-label="Çizgiler">
+      <li><span class="cizgi-ornegi"></span>Üretici sınırı: buraya kadar geçer</li>
+      <li><span class="cizgi-ornegi kesikli"></span>Alıcı sınırı: çoğunluğa göre buraya kadar geçer</li>
+      <li><span class="tarama-ornegi"></span>Gri bölge: iki sınırın arasında kalan numuneler</li>
+    </ul>
+    <div class="notlar">
+      <p id="durumAciklama"></p>
+      <div id="dipnotlar"></div>
+      <p class="kucuk">Örnek veri: 8 katılımcı, iki tur. Görseller yer tutucu çizimdir.</p>
+    </div>
+  </footer>
+
+  <p class="okuyucu" id="ozet" aria-live="polite"></p>
+</main>
+
+<script src="veri.js"></script>
+<script>
+'use strict';
+(function () {
+  const ANAHTAR = 'ortak.kararlar';
+  const SUTUN = 134;
+  const ETIKET = 176;
+  const BEKLENEN_CIHAZ = 6; // jüri seti
+
+  const el = (id) => document.getElementById(id);
+  const sahne = el('sahne');
+  const tablo = el('tablo');
+  const numuneler = sirala(VERI.numuneler);
+  const kodlar = numuneler.map((n) => n.kod);
+
+  let durum = 1;
+  let cihaz = cihazOku();
+
+  /* ---- Ölçek: 1920 × 1080 sahne, pencereye sığdırılır ---- */
+  function olcekle() {
+    const s = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    document.documentElement.style.setProperty('--olcek', s);
+  }
+  window.addEventListener('resize', olcekle);
+  olcekle();
+
+  /* ---- Bu cihazın kararları (kör değerlendirme ekranından) ---- */
+  function cihazOku() {
+    try {
+      const o = JSON.parse(localStorage.getItem(ANAHTAR) || 'null');
+      if (!o || typeof o !== 'object') return null;
+      const temiz = {};
+      let var_ = false;
+      for (const k of kodlar) {
+        if (GECERLI_KARARLAR.has(o[k])) { temiz[k] = o[k]; var_ = true; }
+      }
+      return var_ ? temiz : null;
+    } catch (e) { return null; }
+  }
+
+  /* ---- Değişmeyen satırlar: görseller ve kodlar ---- */
+  el('gorselSatiri').innerHTML = '<div class="etiket"></div>' + numuneler.map((n) =>
+    `<div class="hucre">${numuneGorseli(n, { etiket: `${n.kod}: ${n.aciklama}, ${n.olcu}` })}</div>`).join('');
+  el('kodSatiri').innerHTML = '<div class="etiket">Numune</div>' + numuneler.map((n) =>
+    `<div class="kod es">${n.kod}<small>${TUR_ADI[n.tur]}, bölge ${n.bolge}</small></div>`).join('');
+
+  document.querySelectorAll('[data-simge]').forEach((s) => {
+    s.outerHTML = kararSimgesi(s.dataset.simge, { cihaz: !!s.dataset.cihaz });
+  });
+
+  /* ---- Çizim ---- */
+  function hucre(karar, ad, kod, secenek) {
+    let tur;
+    if (durum === 1) tur = karar ? 'gizli' : 'yok';
+    else tur = karar || 'yok';
+    const metin = tur === 'gizli' ? 'karar verildi, gizli'
+      : tur === 'yok' ? 'karar yok' : KARAR_ADI[tur];
+    return `<div class="hucre" role="img" aria-label="${ad}, ${kod}: ${metin}">${kararSimgesi(tur, secenek)}</div>`;
+  }
+
+  function satir(sinif, etiketHtml, ad, kararlar, secenek = {}) {
+    return `<div class="satir karar-satiri ${sinif}">
+      <div class="etiket ${secenek.es ? 'es' : ''}">${etiketHtml}</div>
+      ${kodlar.map((k) => hucre(kararlar[k] || null, ad, k, secenek)).join('')}
+    </div>`;
+  }
+
+  function x(k) { return ETIKET + k * SUTUN; }
+
+  function ciz() {
+    sahne.dataset.durum = String(durum);
+    document.querySelectorAll('.durum-dugme').forEach((b) => {
+      b.setAttribute('aria-pressed', String(Number(b.dataset.durum) === durum));
+    });
+
+    const tur = durum === 3 ? VERI.ikinciTur : VERI;
+    const cihazSayilir = durum !== 3 && !!cihaz;
+
+    /* Çoğunluk: katılımcılar, ilk turda bu cihaz da sayılır. */
+    const kaynak = tur.katilimcilar.map((k) => k.kararlar);
+    if (cihazSayilir) kaynak.push(cihaz);
+    const cogunluk = {};
+    kodlar.forEach((k) => { cogunluk[k] = cogunlukKarari(kaynak.map((o) => o[k])); });
+
+    /* Tek başına tutarsız katılımcılar dipnotla belirtilir. */
+    const dipnotlar = [];
+    const etiketi = (ad, kararlar) => {
+      if (durum === 1) return ad;
+      const s = sinirBul(kodlar.map((k) => kararlar[k] || null));
+      if (s.tutarli) return ad;
+      dipnotlar.push(`${ad}: ${kodlar[s.gecmez]} için geçmez, daha ağır ${kodlar[s.gecer]} için geçer. Bu kararlardan tek bir sınır çıkmıyor.`);
+      return `${ad}<sup>${dipnotlar.length}</sup>`;
+    };
+
+    let html = tur.katilimcilar.map((k) =>
+      satir('', etiketi(k.ad, k.kararlar), k.ad, k.kararlar, { es: true })).join('');
+    if (cihaz) {
+      const cihazKararlari = durum === 3 ? {} : cihaz;
+      const cihazEtiketi = durum === 3 ? 'Bu cihaz' : etiketi('Bu cihaz', cihaz);
+      html += satir('cihaz-satiri', cihazEtiketi, 'Bu cihaz', cihazKararlari, { cihaz: true });
+    }
+    html += '<div class="ayirici"></div>';
+    html += satir('taraf-satiri', 'Alıcı çoğunluğu', 'Alıcı çoğunluğu', cogunluk);
+    html += satir('taraf-satiri', 'Üretici', 'Üretici', tur.uretici);
+    el('kararSatirlari').innerHTML = html;
+
+    el('dipnotlar').innerHTML = dipnotlar.map((d, i) =>
+      `<p class="dipnot"><sup class="es">${i + 1}</sup> ${d}</p>`).join('');
+
+    const katilimciSayisi = tur.katilimcilar.length + (cihazSayilir ? 1 : 0);
+    el('sayac').textContent = katilimciSayisi;
+    el('lejantCihaz').hidden = !cihaz;
+
+    const aciklamalar = {
+      1: 'Katılımcılar karar veriyor. Kararlar ikinci durumda açılır.',
+      2: 'İlk değerlendirme: taraflar birbirinin kararını görmeden karar verdi.',
+      3: cihaz
+        ? 'Uzlaşma sonrası: aynı numunelere ikinci turda yeniden karar verildi. Bu cihazın kararı yalnız ilk turda sayılır.'
+        : 'Uzlaşma sonrası: aynı numunelere ikinci turda yeniden karar verildi.',
+    };
+    el('durumAciklama').textContent = aciklamalar[durum];
+
+    sinirlariYerlestir(tur, cogunluk, katilimciSayisi);
+  }
+
+  function sinirlariYerlestir(tur, cogunluk, katilimciSayisi) {
+    const uretici = el('ureticiSiniri');
+    const alici = el('aliciSiniri');
+    const alan = el('griAlan');
+    const olcu = el('olcu');
+    const not = el('bantNotu');
+    const ozet = el('ozet');
+
+    if (durum === 1) {
+      const katilimciKarari = VERI.katilimcilar.reduce((t, k) =>
+        t + kodlar.filter((kod) => GECERLI_KARARLAR.has(k.kararlar[kod])).length, 0);
+      const alinan = katilimciKarari + (cihaz ? Object.keys(cihaz).length : 0);
+      const beklenen = VERI.katilimcilar.length * kodlar.length + (cihaz ? BEKLENEN_CIHAZ : 0);
+      not.innerHTML = `<p>Kararlar gizli. <b>${alinan} / ${beklenen}</b> karar alındı.</p>`;
+      ozet.textContent = `Kararlar gizli. ${katilimciSayisi} katılımcı, ${alinan} / ${beklenen} karar alındı.`;
+      return;
+    }
+
+    const sU = sinirBul(kodlar.map((k) => tur.uretici[k] || null));
+    const sA = sinirBul(kodlar.map((k) => cogunluk[k]));
+
+    uretici.classList.toggle('yok', !sU.tutarli);
+    alici.classList.toggle('yok', !sA.tutarli);
+    if (sU.tutarli) uretici.style.transform = `translateX(${x(sU.k) - 1}px)`;
+    if (sA.tutarli) alici.style.transform = `translateX(${x(sA.k) - 1}px)`;
+
+    const notlar = [];
+    if (!sU.tutarli) notlar.push('Üretici: bu kararlardan tek bir sınır çıkmıyor.');
+    if (!sA.tutarli) notlar.push('Alıcı tarafı: bu kararlardan tek bir sınır çıkmıyor.');
+
+    if (sU.tutarli && sA.tutarli) {
+      const sol = Math.min(sU.k, sA.k);
+      const sag = Math.max(sU.k, sA.k);
+      const adet = sag - sol;
+      // Etiketler sınırların dışına yazılır; soldaki sola, sağdaki sağa.
+      const aliciSolda = sA.k <= sU.k;
+      alici.classList.toggle('sol', aliciSolda); alici.classList.toggle('sag', !aliciSolda);
+      uretici.classList.toggle('sol', !aliciSolda); uretici.classList.toggle('sag', aliciSolda);
+
+      alan.classList.toggle('yok', adet === 0);
+      olcu.classList.toggle('yok', adet === 0);
+      alan.style.left = olcu.style.left = x(sol) + 'px';
+      alan.style.width = olcu.style.width = (adet * SUTUN) + 'px';
+      el('griSayi').textContent = `${adet} numune`;
+
+      if (adet === 0) {
+        notlar.push('Gri bölge yok: iki sınır aynı yerde.');
+        ozet.textContent = 'Gri bölge yok: iki sınır aynı yerde.';
+      } else {
+        const ilk = kodlar[sol];
+        const son = kodlar[sag - 1];
+        ozet.textContent = adet === 1
+          ? `Gri bölge 1 numune: ${ilk}.`
+          : `Gri bölge ${adet} numune: ${ilk} ile ${son} arası.`;
+      }
+    } else {
+      alan.classList.add('yok');
+      olcu.classList.add('yok');
+      uretici.classList.add('sag'); uretici.classList.remove('sol');
+      alici.classList.add('sol'); alici.classList.remove('sag');
+      ozet.textContent = notlar.join(' ');
+    }
+    not.innerHTML = notlar.map((n) => `<p>${n}</p>`).join('');
+  }
+
+  /* ---- Durum geçişi: yalnız 2 ile 3 arasında çizgiler kayar ---- */
+  function durumaGec(yeni) {
+    if (yeni < 1 || yeni > 3 || yeni === durum) return;
+    const onceki = durum;
+    durum = yeni;
+    const kayar = (onceki === 2 && yeni === 3) || (onceki === 3 && yeni === 2);
+    tablo.classList.toggle('anisiz', !kayar);
+    ciz();
+    if (!kayar) {
+      void tablo.offsetWidth; // konumlar geçişsiz yerleşsin
+      tablo.classList.remove('anisiz');
+    }
+  }
+
+  document.querySelectorAll('.durum-dugme').forEach((b) => {
+    b.addEventListener('click', () => durumaGec(Number(b.dataset.durum)));
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); durumaGec(durum + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); durumaGec(durum - 1); }
+    else if (e.key === '1' || e.key === '2' || e.key === '3') durumaGec(Number(e.key));
+  });
+
+  /* Aynı tarayıcıda başka sekmede karar verilirse sahne güncellenir. */
+  window.addEventListener('storage', (e) => {
+    if (e.key !== ANAHTAR && e.key !== null) return;
+    cihaz = cihazOku();
+    tablo.classList.add('anisiz');
+    ciz();
+    void tablo.offsetWidth;
+    tablo.classList.remove('anisiz');
+  });
+
+  tablo.classList.add('anisiz');
+  ciz();
+  void tablo.offsetWidth;
+  tablo.classList.remove('anisiz');
+})();
+</script>
+</body>
+</html>
