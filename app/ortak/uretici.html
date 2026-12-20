@@ -513,8 +513,8 @@
     } else if (benim && benim.tamam) {
       const alici = AKIS.degerlendirmeBitti();
       h = '<p class="aciklama">12 numunenin hepsine karar verdiniz. ' +
-        (alici ? "Alıcı da bitirdi; iki tarafın kararları sahne ekranında yan yana." : "Alıcı henüz bitirmedi. Sonuçlar iki taraf da bitirince açılır; o zamana kadar kimse öbürünün kararını görmez.") + '</p>' +
-        (alici ? '<a class="birincil" href="gri-bolge.html?sahne#2">Sonuçları gör</a>' : '<a class="bag" href="degerlendirme.html?rol=uretici">Değerlendirme ekranını aç</a>');
+        (alici ? "Alıcı da bitirdi; iki tarafın kararları sonuç ekranında yan yana." : "Alıcı henüz bitirmedi. Sonuçlar iki taraf da bitirince açılır; o zamana kadar kimse öbürünün kararını görmez.") + '</p>' +
+        (alici ? '<a class="birincil" href="gri-bolge.html#2">Sonuçları gör</a>' : '<a class="bag" href="degerlendirme.html?rol=uretici">Değerlendirme ekranını aç</a>');
     } else if (benim && benim.adet) {
       h = '<p class="aciklama">Değerlendirme yarıda: ' + benim.adet + ' / 12 numune. Kaldığınız numuneden sürer.</p>' +
         '<a class="birincil" href="degerlendirme.html?rol=uretici">Değerlendirmeyi sürdür</a>';

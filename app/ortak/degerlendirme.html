@@ -71,6 +71,12 @@
   const uretici = parametre.get("rol") === "uretici";
   const juri = !uretici && parametre.has("juri");
   const kim = uretici ? (AKIS.ureticiKim() || AKIS.varsayilanUretici) : null;
+  const oturum = AKIS.oturumUreticisi();
+  if (!juri && (!oturum || (uretici && kim !== oturum))) {
+
+    document.body.innerHTML = '<p class="aciklama">Önce seçili üreticiyle oturum açın. <a class="bag" href="ureticiler.html">Üreticiler</a></p>';
+    return;
+  }
   const kodlar = juri ? VERI.juriSeti : AKIS.akisSeti();
   const set = kodlar.map(kod => ORTAK.numune(kod)).filter(Boolean);
   const iki = v => String(v).padStart(2, "0");
@@ -83,14 +89,16 @@
 
   /* Kararların okunduğu ve yazıldığı yer: üretici kipinde üreticinin kaydı */
   function oku() {
-    if (!uretici) return ORTAK.cihazKararlariOku();
+    if (!uretici) return ORTAK.cihazKararlariOku(juri);
     const k = AKIS.ureticiKaydi();
     return k && k.uretici === kim ? Object.assign({}, k.kararlar) : {};
   }
-  function yaz(o) { return uretici ? AKIS.ureticiKaydiYaz(kim, o) : ORTAK.cihazKararlariYaz(o); }
+  function yaz(o) { return uretici ? AKIS.ureticiKaydiYaz(kim, o) : ORTAK.cihazKararlariYaz(o, juri); }
   function sil() {
+    ORTAK.eskiJuriyiAyir();
+    if (!juri) { AKIS.sil("uzlasma"); AKIS.sil("gorulen"); }
     if (uretici) AKIS.ureticiKaydiSil();
-    else try { localStorage.removeItem(ORTAK.depoAnahtari); } catch (e) {}
+    else try { localStorage.removeItem(juri ? ORTAK.juriAnahtari : ORTAK.depoAnahtari); } catch (e) {}
   }
   function cizgiCiz() {
     if (uretici) el("surec").innerHTML = AKIS.ureticiCizgisi("degerlendirme", { dar: true, kim });
@@ -146,25 +154,22 @@
       /* Üretici: alıcı da bitirdiyse sonuçlar sahnede; bitirmediyse hiçbir sonuç yok */
       cizgiCiz();
       el("bitisBaslik").textContent = "Kararlarınız kaydedildi.";
-      const alici = AKIS.degerlendirmeBitti();
+      const alici = AKIS.ureticiKararDurumu().durum === "gercek";
       el("bitisMetin").textContent = alici
-        ? "Alıcı da bitirdi. İki tarafın kararları sahne ekranında yan yana."
+        ? "Alıcı da bitirdi. İki tarafın kararları sonuç ekranında yan yana."
         : "Alıcı henüz bitirmedi. Sonuçlar iki taraf da bitirince açılır; o zamana kadar kimse öbürünün kararını görmez.";
       el("sonuclar").hidden = !alici;
-      el("sonuclar").setAttribute("href", "gri-bolge.html?sahne#2");
+      el("sonuclar").setAttribute("href", "gri-bolge.html#2");
       el("geriDon").hidden = false;
       el("yeniden").hidden = false;
     } else if (!juri) {
       /* Akışta: süreç çizgisi "Değerlendirme"yi tamamlanmış göstersin */
       cizgiCiz();
-      /* Üretici görünümünde değerlendirme yarıdaysa bunu söyle; üretici satırı o zamana kadar örnek veri */
-      const ud = AKIS.ureticiKararDurumu();
-      el("bitisMetin").textContent = ud.durum === "gercek"
+      const hazir = AKIS.ureticiKararDurumu().durum === "gercek";
+      el("bitisMetin").textContent = hazir
         ? "Üretici de bitirdi. İki tarafın kararlarını yan yana görmek için sonuçları açın."
-        : ud.kayit && ud.kayit.adet
-          ? "Üretici henüz bitirmedi (" + ud.kayit.adet + " / 12). Bitirene kadar sonuçlarda üretici satırı örnek veridir."
-          : "Üreticinin kararlarıyla yan yana görmek için sonuçları açın.";
-      el("sonuclar").hidden = false;
+        : "Üretici henüz bitirmedi. Sonuçlar iki taraf da bitirince açılır.";
+      el("sonuclar").hidden = !hazir;
       el("yeniden").hidden = false;
     }
     if (!sessiz) el("bitisBaslik").focus();
@@ -172,7 +177,10 @@
 
   /* Öbür taraf başka sekmede bitirirse bitiş ekranının metni ve "Sonuçları gör" yenilenir */
   window.addEventListener("storage", e => {
-    if (!el("bitis").hidden && !juri && (e.key === null || e.key === ORTAK.depoAnahtari || e.key === AKIS.ureticiAnahtar.kararlar)) bitir(true);
+    if (juri || !AKIS.kararDegisikligi(e)) return;
+    if (oturum !== AKIS.oturumUreticisi() || e.key === AKIS.onek + "talep" ||
+        e.key === (uretici ? AKIS.ureticiAnahtar.kararlar : ORTAK.depoAnahtari)) location.reload();
+    else if (!el("bitis").hidden) bitir(true);
   });
 
   el("yeniden").addEventListener("click", () => {
@@ -187,6 +195,7 @@
   });
 
   function kararVer(karar) {
+    if (!juri && oturum !== AKIS.oturumUreticisi()) return location.reload();
     if (mesgul || kilit || sira < 0 || sira >= set.length) return;
     mesgul = true;
     /* Çift dokunuşun sıradaki numuneye karar yazmasını önler (hareket azaltılmışken de) */

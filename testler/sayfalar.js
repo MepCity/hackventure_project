@@ -247,11 +247,10 @@ const temizMi = d => !/undefined|NaN|\[object Object\]/.test(govde(d));
   ok(!doc.querySelector('.sutun .h-uretici .isaret.gecer, .sutun .h-uretici .isaret.gecmez'), '1. durumda üretici kararı görünmez');
   kapat(A);
   A = await ac('uzlasma.html');
-  ok(A.window.document.getElementById('duzen').hidden && /Uzlaşma, siz de 12 numuneye karar verince açılır/.test(metin(A, '#altBaslik')), 'uzlaşma kilitli: ' + metin(A, '#altBaslik'));
+  ok(A.window.document.getElementById('duzen').hidden && /Uzlaşma iki taraf da 12 numuneye karar verince açılır/.test(metin(A, '#altBaslik')), 'uzlaşma kilitli: ' + metin(A, '#altBaslik'));
   kapat(A);
   A = await ac('protokol.html');
-  ok(/belge onları kullanmaz/.test(metin(A, '.protokol-ekran-notu')) && !/Dorvanta/.test('') , 'protokol: ekran notu');
-  ok(/Dorvanta Plastik/.test(metin(A, '.antet')) && temizMi(A), 'protokol: antette U-09, temiz');
+  ok(/iki taraf da/.test(metin(A, '.protokol-ekran-notu')) && !A.window.document.querySelector('.sayfa'), 'kilitliyken örnek protokol gösterilmez');
   kapat(A);
   d = await ac('gri-bolge.html?sahne#2');
   ok(d.window.document.getElementById('sahne').dataset.durum === '2' && !/U-09/.test(metin(d, '.etiketler .h-uretici')), 'sahne kipi kilitlenmez; bekliyorken üretici satırı örnek veri');
@@ -266,7 +265,7 @@ const temizMi = d => !/undefined|NaN|\[object Object\]/.test(govde(d));
   // üretici sekmesi canlı: "Sonuçları gör" açılır
   esitle(A, ureticiSekme);
   ok(/Alıcı da bitirdi/.test(metin(ureticiSekme, '#bitisMetin')) && !ureticiSekme.window.document.getElementById('sonuclar').hidden &&
-    ureticiSekme.window.document.getElementById('sonuclar').getAttribute('href') === 'gri-bolge.html?sahne#2', 'üretici bitişi (canlı): "Sonuçları gör" sahneye');
+    ureticiSekme.window.document.getElementById('sonuclar').getAttribute('href') === 'gri-bolge.html#2', 'üretici bitişi ticari sonuca gider');
   kapat(A);
 
   A = await ac('gri-bolge.html#2'); doc = A.window.document;
@@ -278,8 +277,12 @@ const temizMi = d => !/undefined|NaN|\[object Object\]/.test(govde(d));
   console.log('     özet:', metin(A, '#ozet'), '| alıcı çizgisi', doc.getElementById('cizgiA').style.transform);
   ok(/Gri bölge 2 numune: N-05 ile N-06 arası/.test(metin(A, '#ozet')), 'gri bölge N-05…N-06');
   tus(A, '3');
-  ok(doc.getElementById('sahne').dataset.durum === '3' && !/U-09/.test(metin(A, '.etiketler .h-uretici')) &&
-    [...doc.querySelectorAll('.sutun .h-uretici .isaret')].filter(e => e.classList.contains('gecer')).length === 6, '3. durum örnek ikinci tur (etiketsiz)');
+  ok(doc.getElementById('sahne').dataset.durum === '2' && /U-09/.test(metin(A, '.etiketler .h-uretici')) &&
+    doc.querySelector('[data-durum="3"]').disabled, 'ticari akışta 3 tuşu örnek ikinci turu açamaz');
+  d = await ac('gri-bolge.html?sahne#3');
+  ok(d.window.document.getElementById('sahne').dataset.durum === '3' && /Örnek veri/.test(metin(d, '#durumAlt')) &&
+    !/U-09/.test(metin(d, '.etiketler .h-uretici')), 'sahne örnek ikinci turu korur');
+  kapat(d);
   tus(A, '2');
   // üretici başka sekmede tutarsız kararla yeniden değerlendirir → sahne canlı
   const ud2 = ureticiSekme.window.document;

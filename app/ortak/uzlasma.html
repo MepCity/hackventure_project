@@ -70,15 +70,16 @@
   const surecCiz = () => { el("surec").innerHTML = AKIS.surecHTML("uzlasma"); };
   surecCiz();
 
-  /* Üretici kararlarını verdi ama alıcı (bu cihaz) bitirmediyse uzlaşma açılmaz:
-   * burada üreticinin kararı numune numune görünür. */
+  window.addEventListener("storage", e => {
+    if (AKIS.kararDegisikligi(e)) location.reload();
+  });
   if (AKIS.ureticiKararDurumu().durum === "bekliyor") {
     el("serit").hidden = true;
     el("duzen").hidden = true;
-    el("altBaslik").textContent = "Üretici kararlarını verdi. Uzlaşma, siz de 12 numuneye karar verince açılır; o zamana kadar üreticinin kararlarını görmezsiniz.";
+    el("altBaslik").textContent = "Uzlaşma iki taraf da 12 numuneye karar verince açılır.";
     el("kumeNotu").hidden = false;
     el("kumeNotu").innerHTML = '<a class="birincil" href="degerlendirme.html">Değerlendirmeyi bitir</a>';
-    window.addEventListener("storage", e => { if (e.key === null || e.key === ORTAK.depoAnahtari || e.key === AKIS.ureticiAnahtar.kararlar) location.reload(); });
+
     return;
   }
 
@@ -90,17 +91,8 @@
   const kararlar = {};
   if (eski) kume.forEach(k => { if (eski.kararlar[k]) kararlar[k] = eski.kararlar[k]; });
 
-  const cihaz = t.katilimcilar.find(k => k.cihaz);
-  const katilimci = t.katilimcilar.length;
-
-  el("altBaslik").textContent = K.neden === "gri"
-    ? "Gri bölgede " + kume.length + " numune kaldı: üreticinin sınırıyla alıcı tarafının sınırı arasında. Her birine birlikte karar verin; vardığınız karar protokole girer."
-    : "Taraflardan birinin kararlarından tek bir sınır çıkmadı. Üreticiyle alıcı çoğunluğunun ayrıştığı " + kume.length + " numuneyi birlikte görüşün.";
-
-  if (eski && eski.kume.join() !== kume.join() && eski.kume.length) {
-    el("kumeNotu").hidden = false;
-    el("kumeNotu").textContent = "Değerlendirme kararları değiştiği için gri bölge de değişti. Yeni bölgede kalan numunelerin önceki ortak kararları korundu.";
-  }
+  el("altBaslik").textContent = (K.neden === "gri" ? "" : "Bu kararlardan tek bir sınır çıkmadı. ") +
+    "Farklı karar verilen veya kararsız kalınan " + kume.length + " numuneyi birlikte görüşün.";
 
   if (!kume.length) {
     el("duzen").hidden = true;
@@ -153,10 +145,8 @@
     el("kusur").innerHTML = ORTAK.turAdi[n.tur].charAt(0).toLocaleUpperCase("tr") + ORTAK.turAdi[n.tur].slice(1) + ", " + kac(n.olcu) +
       '<span>' + kac(n.aciklama) + '. ' + n.bolge + ' bölgesi, ' + ORTAK.bolgeAdi[n.bolge] + '.</span>';
 
-    let d = '<dt>Üretici' + (t.ureticiGercek ? ', ' + kac(t.ureticiId) : '') + '</dt><dd>' + kararSatiri(t.ureticiDizi[i]) + '</dd>' +
-      '<dt>Alıcı tarafı</dt><dd>' + kararSatiri(s.sonuc) +
-        '<small>' + s.gecer + ' geçer, ' + s.kararsiz + ' kararsız, ' + s.gecmez + ' geçmez; ' + katilimci + ' katılımcı' + (cihaz ? ', siz dahil' : '') + '</small></dd>';
-    if (cihaz) d += '<dt>Sizin kararınız</dt><dd>' + kararSatiri(cihaz.kararlar[kod]) + '</dd>';
+    const d = '<dt>Üretici, ' + kac(t.ureticiId) + '</dt><dd>' + kararSatiri(t.ureticiDizi[i]) + '</dd>' +
+      '<dt>Alıcı</dt><dd>' + kararSatiri(s.sonuc) + '</dd>';
     el("tarafKararlari").innerHTML = d;
 
     document.querySelectorAll("#ortakKararlar .karar").forEach(b => {

@@ -101,12 +101,16 @@
   if (!sahneKipi) {
     document.body.classList.add("akis-kipi");
     surecCiz();
-    AKIS.gorulduIsaretle("gri-bolge");
+
   }
 
   /* Karekod: jüri kipindeki değerlendirme ekranının bu sunucudaki tam adresi */
   const juriAdresi = new URL("degerlendirme.html?juri", location.href).href;
-  document.getElementById("karekod").innerHTML = KAREKOD.svg(juriAdresi, { duzey: "M", etiket: "Karekod: " + juriAdresi });
+  if (!sahneKipi) {
+    document.getElementById("karekod").hidden = true;
+    document.querySelector("#cizgiA small").textContent = "alıcı buraya kadar geçer dedi";
+    document.querySelector(".cizgi-ornek.kesik").parentElement.lastChild.textContent = "alıcı sınırı";
+  } else document.getElementById("karekod").innerHTML = KAREKOD.svg(juriAdresi, { duzey: "M", etiket: "Karekod: " + juriAdresi });
 
   /* stil.css ile aynı ölçüler: --sutun ve --ara */
   const SUTUN = 130, ARA = 6, ADIM = SUTUN + ARA;
@@ -148,7 +152,9 @@
 
   function ciz(yeni, onceki) {
     const kilit = kilitli();
+    if (!sahneKipi && !kilit && yeni > 1) AKIS.gorulduIsaretle("gri-bolge");
     if (kilit) yeni = 1;
+    else if (!sahneKipi && yeni === 3) yeni = 2;
     durum = yeni;
     sahne.dataset.durum = String(durum);
     surecCiz();
@@ -157,13 +163,12 @@
     /* Tek hareket: yalnız 2'den 3'e geçerken */
     sahne.classList.toggle("yaklas", onceki === 2 && durum === 3);
 
-    const ilk = ORTAK.tur(1, true);
+    const ilk = ORTAK.tur(1, true, sahneKipi);
     const cihazVar = ilk.katilimcilar.some(k => k.cihaz);
     const veri = durum === 3 ? ORTAK.tur(2, false) : ilk;
     const acik = durum !== 1;
     /* Oturumdaki üreticinin üretici görünümündeki kaydı (yarım olabilir) */
-    const ud = AKIS.ureticiKararDurumu();
-    const ureticiKaydi = ud.kayit;
+    const ureticiKaydi = sahneKipi ? null : AKIS.ureticiKararDurumu().kayit;
     /* 1. durumda üretici satırı ilerlemeyi gösterir: kayıt varsa onun dolu numuneleri */
     const ureticiGizliDizi = ureticiKaydi ? sira.map(n => ureticiKaydi.kararlar[n.kod] || null) : veri.ureticiDizi;
 
@@ -174,8 +179,9 @@
     /* Başlık ve sayaç */
     el("durumBaslik").textContent = BASLIK[durum][0];
     let alt = BASLIK[durum][1];
-    if (kilit) alt = "Üretici kararlarını verdi. Sonuçlar, siz de değerlendirmeyi bitirince açılır.";
-    else if (durum === 2 && !veri.ureticiGercek && ureticiKaydi) alt = "Üretici henüz bitirmedi (" + ureticiKaydi.adet + " / 12); üretici satırı şimdilik örnek veri.";
+    if (sahneKipi) alt = "Jüri sunumu · Örnek veri. " + alt;
+    if (kilit) alt = (ureticiKaydi && ureticiKaydi.tamam ? "Üretici kararlarını verdi. " : "") +
+      "Sonuçlar iki taraf da 12 numuneyi tamamlayınca açılır.";
     el("durumAlt").textContent = alt;
     el("katilimciSayisi").textContent = String(ilk.katilimcilar.length);
     el("lejantCihaz").hidden = !cihazVar;
@@ -231,7 +237,7 @@
     /* Sınır çıkmayan taraf için not; yapay sınır çizilmez */
     const notlar = [];
     if (acik && !u.tutarli) notlar.push("Üretici: bu kararlardan tek bir sınır çıkmıyor.");
-    if (acik && !a.tutarli) notlar.push("Alıcı çoğunluğu: bu kararlardan tek bir sınır çıkmıyor.");
+    if (acik && !a.tutarli) notlar.push((sahneKipi ? "Alıcı çoğunluğu" : "Alıcı") + ": bu kararlardan tek bir sınır çıkmıyor.");
     el("sinirYok").hidden = notlar.length === 0;
     el("sinirYok").innerHTML = notlar.join("<br>");
 
@@ -266,12 +272,13 @@
     document.querySelectorAll(".durumlar button").forEach(b => {
       if (Number(b.dataset.durum) === durum) b.setAttribute("aria-current", "step");
       else b.removeAttribute("aria-current");
-      b.disabled = kilit && b.dataset.durum !== "1";
+      b.hidden = !sahneKipi && b.dataset.durum === "3";
+      b.disabled = b.hidden || (kilit && b.dataset.durum !== "1");
     });
 
     /* Akışta: kararlar açılınca uzlaşmaya geçilebilir */
     const ileri = document.getElementById("surecIleri");
-    if (ileri) ileri.hidden = durum === 1;
+    if (ileri) ileri.hidden = !kilit && durum === 1;
 
     history.replaceState(null, "", "#" + durum);
   }
@@ -294,8 +301,7 @@
   /* Telefon ya da üretici görünümü aynı tarayıcıda başka sekmede karar verirse
    * sayaç, işaretler ve kilit yenilenir */
   window.addEventListener("storage", e => {
-    if (e.key === null || e.key === ORTAK.depoAnahtari || e.key === AKIS.ureticiAnahtar.kararlar ||
-        e.key === AKIS.onek + "secilen" || e.key === AKIS.onek + "oturum") ciz(durum, durum);
+    if (sahneKipi ? (e.key === null || e.key === ORTAK.juriAnahtari) : AKIS.kararDegisikligi(e)) ciz(durum, durum);
   });
 
   /* 1920×1080 tuvali pencereye sığdır */

@@ -156,9 +156,24 @@ const ORTAK = {
     return k === 'gecer' || k === 'kararsiz' || k === 'gecmez';
   },
 
-  cihazKararlariOku() {
+  juriAnahtari: 'ortak.juri.kararlar',
+
+  // Eski ortak anahtarda yalnız jüri kodları varsa ticari oy sayma.
+  // Alıcı sıralı ilerlediğinden ilk kararı her zaman N-01'dir.
+  eskiJuriyiAyir() {
+    const eski = AKIS._okuTam(this.depoAnahtari);
+    if (!AKIS.nesneMi(eski)) return;
+    const kodlar = Object.keys(eski);
+    if (kodlar.length && kodlar.every(k => VERI.juriSeti.includes(k))) {
+      if (AKIS._okuTam(this.juriAnahtari) || AKIS._yazTam(this.juriAnahtari, eski))
+        AKIS._silTam(this.depoAnahtari);
+    }
+  },
+
+  cihazKararlariOku(juri = false) {
+    this.eskiJuriyiAyir();
     try {
-      const ham = localStorage.getItem(this.depoAnahtari);
+      const ham = localStorage.getItem(juri ? this.juriAnahtari : this.depoAnahtari);
       const o = ham ? JSON.parse(ham) : {};
       return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
     } catch (e) {
@@ -166,9 +181,9 @@ const ORTAK = {
     }
   },
 
-  cihazKararlariYaz(o) {
+  cihazKararlariYaz(o, juri = false) {
     try {
-      localStorage.setItem(this.depoAnahtari, JSON.stringify(o));
+      localStorage.setItem(juri ? this.juriAnahtari : this.depoAnahtari, JSON.stringify(o));
       return true;
     } catch (e) {
       return false;
@@ -196,26 +211,34 @@ const ORTAK = {
 
   /* Bir turun bütün hesabı. no: 1 ya da 2. cihazDahil: bu cihazın kararı eklensin mi.
    * Çoğunluk: yarıdan fazlası aynı kararı vermişse o karar, yoksa "bolunmus". */
-  tur(no, cihazDahil) {
+  // Ticari turda eksik çift için yalnız ilerleme bilgisi döner.
+  tur(no, cihazDahil, sahne = false) {
+    const ticari = no === 1 && !sahne;
     const kaynak = no === 2 ? VERI.ikinciTur : VERI;
     const sira = this.sirali();
-    /* İlk turda üreticinin kararları: üretici görünümünde verilmiş, tam ve oturumdaki
-     * üreticiye ait kararlar varsa ve alıcı da bitirdiyse onlar; yoksa örnek veri.
-     * İkinci tur her iki taraf için de örnek veridir. */
-    const ud = no === 1 && typeof AKIS !== 'undefined' ? AKIS.ureticiKararDurumu() : null;
-    const ureticiGercek = !!(ud && ud.durum === 'gercek');
-    const ureticiKararlari = ureticiGercek ? ud.kayit.kararlar : kaynak.uretici;
-    const katilimcilar = kaynak.katilimcilar.map(k => ({ ad: k.ad, kararlar: k.kararlar, cihaz: false }));
+    const ud = ticari ? AKIS.ureticiKararDurumu() : null;
+    const ureticiGercek = ticari && ud.durum === 'gercek';
+    const ureticiKararlari = ticari ? (ureticiGercek ? ud.kayit.kararlar : {}) : kaynak.uretici;
+    const katilimcilar = ticari ? [] : kaynak.katilimcilar.map(k => ({ ad: k.ad, kararlar: k.kararlar, cihaz: false }));
 
-    if (cihazDahil) {
-      const ham = this.cihazKararlariOku();
+    if (ticari || cihazDahil) {
+      const ham = this.cihazKararlariOku(sahne);
       const temiz = {};
       Object.keys(ham).forEach(kod => {
         if (this.gecerliKarar(ham[kod]) && sira.some(n => n.kod === kod)) temiz[kod] = ham[kod];
       });
-      if (Object.keys(temiz).length) katilimcilar.push({ ad: 'Siz', kararlar: temiz, cihaz: true });
+      if (ticari || Object.keys(temiz).length) katilimcilar.push({
+        ad: ticari ? 'Alıcı' : 'Siz', kararlar: temiz, cihaz: !ticari
+      });
     }
 
+    if (ticari && !ureticiGercek) {
+      const kararlar = katilimcilar[0].kararlar;
+      Object.keys(kararlar).forEach(k => { kararlar[k] = true; });
+      return { no, sira, katilimcilar, ureticiGercek, gri: null,
+        sayimlar: sira.map(n => ({ n: kararlar[n.kod] ? 1 : 0 })),
+        ureticiDizi: sira.map(() => null), ureticiSinir: {}, aliciSinir: {} };
+    }
     katilimcilar.forEach(k => {
       k.sinir = this.sinirBul(sira.map(n => k.kararlar[n.kod] || null));
     });
@@ -266,11 +289,14 @@ const ORTAK = {
 
   /* Protokolün bütün hesaplanan kısmı. Sahneyle aynı veri ve aynı hesap:
    * ikinci tur (uzlaşma) kararları, bu cihazın kararı olmadan. */
-  protokolHesapla() {
-    /* Uzlaşma ekranında ortak karar verilmişse protokol onlardan hesaplanır. */
-    if (typeof AKIS !== 'undefined') {
+  protokolHesapla(sahne = false) {
+    if (!sahne) {
+      const { tur, kume } = AKIS.uzlasmaKumesi();
+      if (!tur.ureticiGercek) return null;
       const uz = AKIS.uzlasma();
-      if (uz && uz.kume.length && Object.keys(uz.kararlar).length) return this.protokolHesaplaUzlasma(uz);
+      const uygun = uz && uz.kume.join() === kume.join();
+      return this.protokolHesaplaUzlasma(uygun ? uz :
+        { kume, kararlar: {}, tarih: AKIS.bugun(), tamam: !kume.length }, tur);
     }
     const P = VERI.protokol;
     const t = this.tur(2, false);
@@ -310,7 +336,7 @@ const ORTAK = {
 
     sonuc.revizyonlar = P.revizyonlar.map((rv, j) => ({
       rev: rv.rev, tarih: rv.tarih, onay: rv.onay,
-      aciklama: this.turOzeti(this.tur(rv.tur, false), j === 0)
+      aciklama: this.turOzeti(this.tur(rv.tur, false, true), j === 0)
     }));
     const son = P.revizyonlar[P.revizyonlar.length - 1];
     sonuc.revizyon = son.rev;
@@ -320,13 +346,13 @@ const ORTAK = {
     /* Tutarsız katılımcılar: hangi turlarda tek sınır çıkmadı */
     const tutarsiz = {};
     [1, 2].forEach(no => {
-      this.tur(no, false).katilimcilar.forEach(k => {
+      this.tur(no, false, true).katilimcilar.forEach(k => {
         if (!k.sinir.tutarli) (tutarsiz[k.ad] = tutarsiz[k.ad] || []).push(no);
       });
     });
     sonuc.tutarsizlar = Object.keys(tutarsiz).map(ad => ({ ad, turlar: tutarsiz[ad] }));
     /* Üretici: ilk turda (gerçek ya da örnek) kararlarından tek sınır çıkıyor mu */
-    const ilkTur = this.tur(1, false);
+    const ilkTur = this.tur(1, false, true);
     sonuc.ureticiTutarsiz = ilkTur.ureticiSinir.tutarli ? null : { tur: 1, gercek: ilkTur.ureticiGercek };
     return sonuc;
   },
@@ -335,9 +361,8 @@ const ORTAK = {
    * yani ilk değerlendirme ve bu cihazın kararları (gri bölge buradan çıktı).
    * Uzlaşılan küme: gri bölgedeki numunelerde ortak karar (karar verilmemişse açık),
    * dışındakilerde iki tarafın da açıkça aynı kararı verdiği numuneler. */
-  protokolHesaplaUzlasma(uz) {
+  protokolHesaplaUzlasma(uz, t) {
     const P = VERI.protokol;
-    const t = this.tur(1, true);
     const kume = uz.kume;
     const ortak = kod => kume.indexOf(kod) >= 0
       ? (uz.kararlar[kod] || { karar: 'acik', kosullar: [], bos: true })
@@ -375,7 +400,7 @@ const ORTAK = {
      * koşul eklenmemişse kalır; koşul eklendiyse madde o koşulla yeniden üretilir. */
     const durur = k => Object.keys(k.karar || {}).every(kod => {
       const o = ortak(kod);
-      return !o || (o.karar === k.karar[kod] && !(o.kosullar || []).length);
+      return !o ? uzlasilan[t.sira.findIndex(n => n.kod === kod)] === k.karar[kod] : (o.karar === k.karar[kod] && !(o.kosullar || []).length);
     });
     const kalan = P.kosullar.filter(durur);
     const uretilen = kume.filter(kod => {
@@ -401,7 +426,8 @@ const ORTAK = {
       { rev: ilk.rev, tarih: ilk.tarih, onay: ilk.onay, aciklama: this.turOzeti(t, true) },
       { rev: String.fromCharCode(ilk.rev.charCodeAt(0) + 1), tarih: uz.tarih, onay: 'İmza bekliyor', aciklama: AKIS.uzlasmaOzeti(uz) }
     ];
-    const son = sonuc.revizyonlar[1];
+    if (!Object.keys(uz.kararlar).length) sonuc.revizyonlar.pop();
+    const son = sonuc.revizyonlar[sonuc.revizyonlar.length - 1];
     sonuc.revizyon = son.rev;
     sonuc.tarih = son.tarih;
     sonuc.sonrakiRev = String.fromCharCode(son.rev.charCodeAt(0) + 1);
@@ -687,14 +713,40 @@ const AKIS = {
       return ham ? JSON.parse(ham) : null;
     } catch (e) { return null; }
   },
+  // Aynı üreticiye yeni gönderim de yeni bir değerlendirmedir.
+  kararDegisikligi(e) {
+    return e.key === null || e.key === ORTAK.depoAnahtari || e.key === this.ureticiAnahtar.kararlar ||
+      ['secilen', 'talep', 'oturum', 'gonderim'].some(ad => e.key === this.onek + ad);
+  },
+  baglamDegisti(ad, deger) {
+    if (!['talep', 'gonderim', 'secilen'].includes(ad)) return false;
+    const kimlik = v => !v ? null : ad === 'secilen' ? v.id :
+      ad === 'gonderim' ? v.baslangic : JSON.stringify(v);
+    return kimlik(this.oku(ad)) !== kimlik(deger);
+  },
+  degerlendirmeSifirla() {
+    ORTAK.eskiJuriyiAyir();
+    this._silTam(ORTAK.depoAnahtari);
+    this.ureticiKaydiSil();
+    ['oturum', 'uzlasma', 'gorulen'].forEach(ad => this.sil(ad));
+  },
   yaz(ad, deger) {
     const d = this._depo();
     if (!d) return false;
-    try { d.setItem(this.onek + ad, JSON.stringify(deger)); return true; } catch (e) { return false; }
+    const degisti = this.baglamDegisti(ad, deger);
+    try {
+      d.setItem(this.onek + ad, JSON.stringify(deger));
+      if (degisti) this.degerlendirmeSifirla();
+      return true;
+    } catch (e) { return false; }
   },
   sil(ad) {
     const d = this._depo();
-    if (d) try { d.removeItem(this.onek + ad); } catch (e) {}
+    const degisti = this.baglamDegisti(ad, null);
+    if (d) try {
+      d.removeItem(this.onek + ad);
+      if (degisti) this.degerlendirmeSifirla();
+    } catch (e) {}
   },
   /* Baştan başla: yalnız bu ürünün anahtarları ("ortak." önekli) silinir */
   hepsiniSil() {
@@ -1137,7 +1189,8 @@ const AKIS = {
   oturumUreticisi() {
     const s = this.secilen();
     if (!s) return null;
-    return !s.varsayilan || this.nesneMi(this.oku('oturum')) ? s.id : null;
+    const oturum = this.oku('oturum');
+    return !s.varsayilan || (oturum && oturum.uretici === s.id) ? s.id : null;
   },
 
   /* Üreticinin kör kararları: { uretici: "U-09", kararlar: { "N-01": … } } */
@@ -1154,16 +1207,11 @@ const AKIS = {
   },
   ureticiKaydiSil() { this._silTam(this.ureticiAnahtar.kararlar); },
 
-  /* Üretici kararlarının hangi kaynaktan geldiği:
-   *  ornek    : oturumdaki üreticinin tam kararı yok; örnek veri kullanılır (eskisi gibi)
-   *  bekliyor : üretici bitirdi ama alıcı (bu cihaz) bitirmedi; kararlar alıcıya gösterilmez
-   *  gercek   : iki taraf da bitirdi; üreticinin kararları örnek verinin yerine geçer
-   * kayit: oturumdaki üreticiye ait kayıt (yarım olabilir) ya da null */
   ureticiKararDurumu() {
     const o = this.oturumUreticisi();
     const k = this.ureticiKaydi();
     const kayit = k && o && k.uretici === o ? k : null;
-    if (!kayit || !kayit.tamam) return { durum: 'ornek', kayit };
+    if (!kayit || !kayit.tamam) return { durum: 'bekliyor', kayit };
     if (!this.degerlendirmeBitti()) return { durum: 'bekliyor', kayit };
     return { durum: 'gercek', kayit };
   },
@@ -1209,9 +1257,9 @@ const AKIS = {
    * kararıyla alıcı çoğunluğunun açıkça ayrıştığı numuneler görüşülür. */
   uzlasmaKumesi() {
     const t = ORTAK.tur(1, true);
-    if (t.gri) return { kume: t.gri.kodlar.slice(), tur: t, neden: 'gri' };
-    const kume = t.sira.filter((n, i) => t.ureticiDizi[i] !== t.sayimlar[i].sonuc).map(n => n.kod);
-    return { kume, tur: t, neden: 'sinir-yok' };
+    if (!t.ureticiGercek) return { kume: [], tur: t, neden: 'bekliyor' };
+    const kume = t.sira.filter((n, i) => t.ureticiDizi[i] === 'kararsiz' || t.ureticiDizi[i] !== t.sayimlar[i].sonuc).map(n => n.kod);
+    return { kume, tur: t, neden: t.gri ? 'gri' : 'sinir-yok' };
   },
   uzlasma() {
     const u = this.oku('uzlasma');
@@ -1319,7 +1367,7 @@ const AKIS = {
       'talep': this.talepKaydedildi(),
       'ureticiler': !!(s && !s.varsayilan),
       'oturum': this.nesneMi(oturum),
-      'degerlendirme': this.degerlendirmeBitti(),
+      'degerlendirme': this.ureticiKararDurumu().durum === 'gercek',
       'gri-bolge': gorulen.indexOf('gri-bolge') >= 0,
       'uzlasma': !!(uz && uz.tamam),
       'protokol': gorulen.indexOf('protokol') >= 0,
